@@ -5,36 +5,63 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Das Surat — Saad Al-Ghamdi</title>
   <style>
+    :root { color-scheme: dark; }
     body { font-family: system-ui, sans-serif; max-width: 680px; margin: 24px auto; padding: 0 16px; background: #111; color: #eee; }
     .card { background: #1c1c1c; border: 1px solid #2e2e2e; border-radius: 12px; padding: 18px; }
     button { background: #262626; color: #eee; border: 1px solid #3f3f3f; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 0.85rem; white-space: nowrap; }
     button:hover { background: #333; }
-    .bar-wrap { height: 10px; background: #2d2d2d; border-radius: 999px; overflow: hidden; margin: 10px 0 6px; }
+    .bar-wrap { height: 10px; background: #2d2d2d; border-radius: 999px; overflow: hidden; margin: 0 0 6px; }
     .bar { height: 100%; width: 0%; background: #22c55e; transition: width 0.2s; }
     .meta { display: flex; justify-content: space-between; font-size: 0.9rem; color: #bbb; }
-    audio { width: 100%; margin-top: 12px; }
+    .player-bar { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 8px 12px; background: #141414; border: 1px solid #2e2e2e; border-radius: 999px; }
+    .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border-radius: 50%; flex-shrink: 0; }
+    #playPauseBtn { background: #16261c; border-color: #22c55e; color: #a7f3d0; }
+    #playPauseBtn:hover { background: #1d3626; }
+    #muteBtn { background: transparent; border-color: transparent; color: #aaa; }
+    #muteBtn:hover { background: #262626; color: #eee; }
+    .seek-bar { -webkit-appearance: none; appearance: none; flex: 1; height: 6px; border-radius: 999px; background: linear-gradient(to right, #22c55e var(--pct, 0%), #2d2d2d var(--pct, 0%)); outline: none; cursor: pointer; }
+    .seek-bar::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #22c55e; border: 2px solid #141414; cursor: pointer; }
+    .seek-bar::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #22c55e; border: 2px solid #141414; cursor: pointer; }
     .controls-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
     .speed-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
     .speed-label { font-size: 0.85rem; color: #bbb; margin-right: 2px; }
     .speed-btn.active { border-color: #22c55e; background: #16261c; color: #a7f3d0; font-weight: 600; }
-    #resetBtn { background: #f1f3f4; color: #111; border-color: #e5e7eb; border-radius: 999px; padding: 6px 12px; font-weight: 600; }
-    #resetBtn:hover { background: #fff; }
+    #resetBtn { background: #dc2626; color: #fff; border-color: #ef4444; border-radius: 999px; padding: 6px 12px; font-weight: 600; }
+    #resetBtn:hover { background: #ef4444; }
     ul { list-style: none; padding: 0; margin: 16px 0 0; }
     li { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; margin-bottom: 6px; background: #161616; }
     li.active { border-color: #22c55e; background: #16261c; }
     li.done .status { color: #22c55e; font-weight: 600; }
     .status { font-size: 0.85rem; color: #999; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+    .modal-backdrop[hidden] { display: none; }
+    .modal { background: #1c1c1c; border: 1px solid #333; border-radius: 12px; padding: 18px; width: 100%; max-width: 340px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5); }
+    .modal-title { font-size: 1rem; font-weight: 600; color: #fff; margin-bottom: 6px; }
+    .modal-desc { font-size: 0.9rem; color: #bbb; line-height: 1.4; margin-bottom: 16px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    #confirmResetBtn { background: #ef4444; border-color: #ef4444; color: #fff; font-weight: 600; }
+    #confirmResetBtn:hover { background: #dc2626; }
   </style>
 </head>
 <body>
   <div class="card">
-    <div id="nowPlaying" style="color:#a7f3d0; font-size:1rem;">Ready</div>
     <div class="bar-wrap"><div class="bar" id="overallBar"></div></div>
     <div class="meta">
       <span id="overallText">0 / 10 completed (0%)</span>
       <span id="trackTime">0:00 / 0:00</span>
     </div>
-    <audio id="player" controls preload="metadata"></audio>
+    <audio id="player" preload="metadata"></audio>
+    <div class="player-bar">
+      <button id="playPauseBtn" class="icon-btn" type="button" aria-label="Play">
+        <svg id="playIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"></polygon></svg>
+        <svg id="pauseIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+      </button>
+      <input id="seekBar" class="seek-bar" type="range" min="0" max="100" value="0" step="0.1" aria-label="Seek audio" />
+      <button id="muteBtn" class="icon-btn" type="button" aria-label="Mute">
+        <svg id="volIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+        <svg id="muteIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+      </button>
+    </div>
     <div class="controls-row">
       <div class="speed-row" id="speedRow">
         <span class="speed-label">Speed:</span>
@@ -42,6 +69,17 @@
       <button id="resetBtn" type="button">↺ Reset</button>
     </div>
     <ul id="playlist"></ul>
+  </div>
+
+  <div class="modal-backdrop" id="resetModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+      <div class="modal-title" id="resetModalTitle">Reset progress?</div>
+      <div class="modal-desc">This will clear all completed surahs and saved playback positions.</div>
+      <div class="modal-actions">
+        <button id="cancelResetBtn" type="button">Cancel</button>
+        <button id="confirmResetBtn" type="button">Reset</button>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -69,8 +107,29 @@
     const audio = document.getElementById("player");
     const listEl = document.getElementById("playlist");
     const speedRow = document.getElementById("speedRow");
+    const playPauseBtn = document.getElementById("playPauseBtn");
+    const playIcon = document.getElementById("playIcon");
+    const pauseIcon = document.getElementById("pauseIcon");
+    const seekBar = document.getElementById("seekBar");
+    const muteBtn = document.getElementById("muteBtn");
+    const volIcon = document.getElementById("volIcon");
+    const muteIcon = document.getElementById("muteIcon");
     let pendingSeek = null;
     let lastSavedSec = -1;
+    let isSeeking = false;
+
+    function updatePlayUi() {
+      const playing = !audio.paused;
+      playIcon.style.display = playing ? "none" : "";
+      pauseIcon.style.display = playing ? "" : "none";
+      playPauseBtn.setAttribute("aria-label", playing ? "Pause" : "Play");
+    }
+
+    function setSeekUi(pct) {
+      const clamped = Math.max(0, Math.min(100, isFinite(pct) ? pct : 0));
+      seekBar.value = clamped;
+      seekBar.style.setProperty("--pct", `${clamped}%`);
+    }
 
     const fmt = s => !isFinite(s) ? "0:00" : `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
     function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
@@ -137,11 +196,52 @@
       pendingSeek = savedPos > 0 ? savedPos : null;
       audio.src = tracks[i].file;
       audio.playbackRate = state.speed;
-      document.getElementById("nowPlaying").textContent = `Now: ${tracks[i].label}`;
       document.getElementById("trackTime").textContent = `${fmt(savedPos)} / 0:00`;
+      setSeekUi(0);
+      updatePlayUi();
       renderList();
       if (autoplay) audio.play().catch(() => {});
     }
+
+    playPauseBtn.onclick = () => {
+      if (!audio.src) {
+        loadTrack(state.idx || 0, true, true);
+        return;
+      }
+      if (audio.paused) {
+        audio.playbackRate = state.speed;
+        audio.play().catch(() => {});
+      } else {
+        audio.pause();
+      }
+    };
+
+    muteBtn.onclick = () => {
+      audio.muted = !audio.muted;
+      volIcon.style.display = audio.muted ? "none" : "";
+      muteIcon.style.display = audio.muted ? "" : "none";
+      muteBtn.setAttribute("aria-label", audio.muted ? "Unmute" : "Mute");
+    };
+
+    seekBar.addEventListener("input", () => {
+      isSeeking = true;
+      const pct = Number(seekBar.value) || 0;
+      setSeekUi(pct);
+      if (isFinite(audio.duration) && audio.duration > 0) {
+        const target = (pct / 100) * audio.duration;
+        document.getElementById("trackTime").textContent = `${fmt(target)} / ${fmt(audio.duration)}`;
+      }
+    });
+
+    seekBar.addEventListener("change", () => {
+      if (isFinite(audio.duration) && audio.duration > 0) {
+        const target = (Number(seekBar.value) / 100) * audio.duration;
+        audio.currentTime = target;
+        state.positions[state.idx] = target;
+        save();
+      }
+      isSeeking = false;
+    });
 
     audio.addEventListener("loadedmetadata", () => {
       audio.playbackRate = state.speed;
@@ -149,11 +249,14 @@
         audio.currentTime = pendingSeek;
       }
       pendingSeek = null;
+      const pct = isFinite(audio.duration) && audio.duration > 0 ? (audio.currentTime / audio.duration) * 100 : 0;
+      setSeekUi(pct);
       document.getElementById("trackTime").textContent = `${fmt(audio.currentTime)} / ${fmt(audio.duration)}`;
     });
 
     audio.addEventListener("play", () => {
       audio.playbackRate = state.speed;
+      updatePlayUi();
       renderList();
     });
 
@@ -162,10 +265,27 @@
         state.positions[state.idx] = audio.currentTime;
         save();
       }
+      updatePlayUi();
       renderList();
     });
 
+    const resetModal = document.getElementById("resetModal");
+    const closeResetModal = () => { resetModal.hidden = true; };
+
     document.getElementById("resetBtn").onclick = () => {
+      resetModal.hidden = false;
+    };
+
+    document.getElementById("cancelResetBtn").onclick = closeResetModal;
+    resetModal.onclick = (e) => {
+      if (e.target === resetModal) closeResetModal();
+    };
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !resetModal.hidden) closeResetModal();
+    });
+
+    document.getElementById("confirmResetBtn").onclick = () => {
+      closeResetModal();
       audio.pause();
       state.idx = 0;
       state.done = [];
@@ -175,7 +295,12 @@
     };
 
     audio.addEventListener("timeupdate", () => {
-      document.getElementById("trackTime").textContent = `${fmt(audio.currentTime)} / ${fmt(audio.duration)}`;
+      if (!isSeeking) {
+        document.getElementById("trackTime").textContent = `${fmt(audio.currentTime)} / ${fmt(audio.duration)}`;
+        if (isFinite(audio.duration) && audio.duration > 0) {
+          setSeekUi((audio.currentTime / audio.duration) * 100);
+        }
+      }
       const sec = Math.floor(audio.currentTime);
       if (!audio.ended && sec !== lastSavedSec) {
         lastSavedSec = sec;
