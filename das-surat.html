@@ -4,6 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Das Surat — Saad Al-Ghamdi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&display=swap" />
   <style>
     :root { color-scheme: dark; }
     body { font-family: system-ui, sans-serif; max-width: 680px; margin: 24px auto; padding: 0 16px; background: #111; color: #eee; }
@@ -25,13 +28,30 @@
     .seek-bar { -webkit-appearance: none; appearance: none; flex: 1; min-width: 60px; height: 6px; border-radius: 999px; background: linear-gradient(to right, #22c55e var(--pct, 0%), #2d2d2d var(--pct, 0%)); outline: none; cursor: pointer; }
     .seek-bar::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #22c55e; border: 2px solid #141414; cursor: pointer; }
     .seek-bar::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #22c55e; border: 2px solid #141414; cursor: pointer; }
-    .controls-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
-    .speed-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+    .controls-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+    .speed-row { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; }
     .speed-label { font-size: 0.85rem; color: #bbb; margin-right: 2px; }
+    .speed-btn { padding: 5px 8px; }
     .speed-btn.active { border-color: #22c55e; background: #16261c; color: #a7f3d0; font-weight: 600; }
-    #resetBtn { background: #dc2626; color: #fff; border-color: #ef4444; border-radius: 999px; padding: 6px 12px; font-weight: 600; }
+    .font-size-group { display: inline-flex; align-items: center; }
+    .font-size-btn { padding: 5px 8px; line-height: 1.2; border-radius: 0; color: #ddd; }
+    #fontDecBtn { border-radius: 8px 0 0 8px; font-size: 0.78rem; }
+    #fontIncBtn { border-radius: 0 8px 8px 0; border-left: none; font-size: 0.9rem; }
+    .font-size-btn:disabled { opacity: 0.38; cursor: default; background: #262626; }
+    #resetBtn { background: #dc2626; color: #fff; border-color: #ef4444; border-radius: 999px; padding: 5px 10px; font-weight: 600; }
     #resetBtn:hover { background: #ef4444; }
-    ul { list-style: none; padding: 0; margin: 16px 0 0; }
+    .verse-strip { --verse-font-size: 1.25rem; display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 6px 12px; background: #141414; border: 1px solid #2e2e2e; border-radius: 10px; min-height: 46px; cursor: pointer; user-select: none; transition: border-color 0.15s, background 0.15s; }
+    .verse-strip:hover { border-color: #3f3f3f; background: #181818; }
+    .verse-badge { flex-shrink: 0; font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; color: #a7f3d0; background: #16261c; border: 1px solid rgba(34, 197, 94, 0.45); border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
+    .verse-badge.muted { color: #888; background: #1f1f1f; border-color: #333; font-weight: 500; }
+    .verse-viewport { position: relative; flex: 1; min-width: 0; overflow: hidden; direction: rtl; text-align: right; white-space: nowrap; }
+    .verse-viewport.overflowing { -webkit-mask-image: linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 20px), transparent); }
+    .verse-text { display: inline-block; font-family: 'Amiri Quran', 'Scheherazade New', 'Traditional Arabic', serif; font-size: var(--verse-font-size, 1.25rem); line-height: 2.1; color: #f3f4f6; padding: 0 4px; will-change: transform; }
+    .verse-viewport.overflowing .verse-text { padding: 0 22px; }
+    .verse-text.status-msg { font-family: system-ui, sans-serif; font-size: 0.85rem; line-height: 1.6; color: #888; direction: ltr; }
+    .verse-text.fade-in { animation: verseFade 0.16s ease-out; }
+    @keyframes verseFade { from { opacity: 0.35; } to { opacity: 1; } }
+    ul { list-style: none; padding: 0; margin: 12px 0 0; }
     li { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; margin-bottom: 6px; background: #161616; }
     li.active { border-color: #22c55e; background: #16261c; }
     li.done .status { color: #22c55e; font-weight: 600; }
@@ -68,7 +88,17 @@
       <div class="speed-row" id="speedRow">
         <span class="speed-label">Speed:</span>
       </div>
+      <div class="font-size-group" role="group" aria-label="Arabic font size">
+        <button id="fontDecBtn" class="font-size-btn" type="button" aria-label="Decrease Arabic font size" title="Decrease Arabic font size">A-</button>
+        <button id="fontIncBtn" class="font-size-btn" type="button" aria-label="Increase Arabic font size" title="Increase Arabic font size">A+</button>
+      </div>
       <button id="resetBtn" type="button">↺ Reset</button>
+    </div>
+    <div class="verse-strip" id="verseStrip" role="button" tabindex="0" aria-live="polite" aria-label="Play or pause recitation">
+      <span class="verse-badge muted" id="verseBadge">...</span>
+      <div class="verse-viewport" id="verseViewport">
+        <span class="verse-text status-msg" id="verseText" dir="rtl" lang="ar">Loading verses…</span>
+      </div>
     </div>
     <ul id="playlist"></ul>
     <div class="qari-footer">Qari: Saad Al-Ghamdi</div>
@@ -87,24 +117,26 @@
 
   <script>
     const tracks = [
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/006.mp3", label: "1. Al-An'am (Surah 6)", duration: 3335 },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/018.mp3", label: "2. Al-Kahf (Surah 18)", duration: 1757 },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/036.mp3", label: "3. Ya-Sin (Surah 36)", duration: 789 },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/037.mp3", label: "4. As-Saffat (Surah 37)", duration: 1069 },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/041.mp3", label: "5. Fussilat (Surah 41)", duration: 922 },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/042.mp3", label: "6. Ash-Shura (Surah 42)", duration: 927 },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/044.mp3", label: "7. Ad-Dukhan (Surah 44)", duration: 413 },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/048.mp3", label: "8. Al-Fath (Surah 48)", duration: 622 },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/056.mp3", label: "9. Al-Waqi'ah (Surah 56)", duration: 503 },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/067.mp3", label: "10. Al-Mulk (Surah 67)", duration: 384 }
+      { surah: 6, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/006.mp3", label: "1. Al-An'am (Surah 6)", duration: 3335 },
+      { surah: 18, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/018.mp3", label: "2. Al-Kahf (Surah 18)", duration: 1757 },
+      { surah: 36, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/036.mp3", label: "3. Ya-Sin (Surah 36)", duration: 789 },
+      { surah: 37, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/037.mp3", label: "4. As-Saffat (Surah 37)", duration: 1069 },
+      { surah: 41, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/041.mp3", label: "5. Fussilat (Surah 41)", duration: 922 },
+      { surah: 42, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/042.mp3", label: "6. Ash-Shura (Surah 42)", duration: 927 },
+      { surah: 44, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/044.mp3", label: "7. Ad-Dukhan (Surah 44)", duration: 413 },
+      { surah: 48, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/048.mp3", label: "8. Al-Fath (Surah 48)", duration: 622 },
+      { surah: 56, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/056.mp3", label: "9. Al-Waqi'ah (Surah 56)", duration: 503 },
+      { surah: 67, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/067.mp3", label: "10. Al-Mulk (Surah 67)", duration: 384 }
     ];
     const KEY = "das_surat_progress_v1";
     const SPEEDS = [1, 1.5, 2];
+    const FONT_SIZES = [1.1, 1.25, 1.45, 1.7, 2.0, 2.35];
     const rawState = JSON.parse(localStorage.getItem(KEY) || "{}");
     const state = {
       idx: Number.isInteger(rawState.idx) && rawState.idx >= 0 && rawState.idx < tracks.length ? rawState.idx : 0,
       done: Array.isArray(rawState.done) ? rawState.done : [],
       speed: SPEEDS.includes(rawState.speed) ? rawState.speed : 1,
+      fontSize: FONT_SIZES.includes(rawState.fontSize) ? rawState.fontSize : 1.25,
       positions: rawState.positions && typeof rawState.positions === "object" ? rawState.positions : {}
     };
     const audio = document.getElementById("player");
@@ -249,10 +281,199 @@
       loadTrack(i, true);
     }
 
+    const verseBadge = document.getElementById("verseBadge");
+    const verseViewport = document.getElementById("verseViewport");
+    const verseText = document.getElementById("verseText");
+    const surahCache = new Map();
+    const BASMALAH_TEXT = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ";
+    let verseFetchSeq = 0;
+    let activeVerseSurah = null;
+    let activeAyahIdx = -1;
+    let verseOverflowPx = 0;
+    let verseRafId = null;
+
+    function setVerseStatus(badge, message) {
+      activeAyahIdx = -1;
+      verseOverflowPx = 0;
+      verseViewport.classList.remove("overflowing");
+      verseBadge.textContent = badge;
+      verseBadge.classList.add("muted");
+      verseText.className = "verse-text status-msg";
+      verseText.style.transform = "translate3d(0, 0, 0)";
+      verseText.textContent = message;
+    }
+
+    function measureVerseOverflow() {
+      if (verseText.classList.contains("status-msg")) {
+        verseOverflowPx = 0;
+        verseViewport.classList.remove("overflowing");
+        return;
+      }
+      verseViewport.classList.remove("overflowing");
+      const rawOverflow = verseText.scrollWidth - verseViewport.clientWidth;
+      if (rawOverflow > 2) {
+        verseViewport.classList.add("overflowing");
+        verseOverflowPx = Math.max(0, verseText.scrollWidth - verseViewport.clientWidth);
+      } else {
+        verseOverflowPx = 0;
+        verseText.style.transform = "translate3d(0, 0, 0)";
+      }
+    }
+
+    function findAyahIndex(entries, timeMs) {
+      if (!entries || !entries.length) return -1;
+      if (timeMs < entries[0].startMs) return 0;
+      let lo = 0;
+      let hi = entries.length - 1;
+      let ans = 0;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (entries[mid].startMs <= timeMs) {
+          ans = mid;
+          lo = mid + 1;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      return ans;
+    }
+
+    function applyVerseScroll(entry, timeMs) {
+      if (verseOverflowPx <= 0) {
+        verseText.style.transform = "translate3d(0, 0, 0)";
+        return;
+      }
+      const span = Math.max(1, entry.endMs - entry.startMs);
+      const rawP = Math.max(0, Math.min(1, (timeMs - entry.startMs) / span));
+      const hold = 0.08;
+      const p = rawP <= hold ? 0 : (rawP >= 1 - hold ? 1 : (rawP - hold) / (1 - 2 * hold));
+      verseText.style.transform = `translate3d(${(verseOverflowPx * p).toFixed(2)}px, 0, 0)`;
+    }
+
+    function syncVerse(overrideTimeMs = null) {
+      const surah = tracks[state.idx]?.surah;
+      const entries = surahCache.get(surah);
+      if (!entries || !entries.length) return;
+      const timeMs = overrideTimeMs !== null
+        ? overrideTimeMs
+        : ((audio.src && isFinite(audio.currentTime) ? audio.currentTime : (Number(state.positions[state.idx]) || 0)) * 1000);
+      const idx = findAyahIndex(entries, timeMs);
+      if (idx < 0) return;
+      const entry = entries[idx];
+      if (surah !== activeVerseSurah || idx !== activeAyahIdx) {
+        activeVerseSurah = surah;
+        activeAyahIdx = idx;
+        verseBadge.textContent = entry.key;
+        verseBadge.classList.remove("muted");
+        verseText.className = "verse-text";
+        verseText.textContent = entry.text;
+        void verseText.offsetWidth;
+        verseText.classList.add("fade-in");
+        measureVerseOverflow();
+      }
+      applyVerseScroll(entry, timeMs);
+    }
+
+    function stopVerseLoop() {
+      if (verseRafId !== null) {
+        cancelAnimationFrame(verseRafId);
+        verseRafId = null;
+      }
+    }
+
+    function startVerseLoop() {
+      stopVerseLoop();
+      const tick = () => {
+        if (!isSeeking) syncVerse();
+        if (!audio.paused && !audio.ended) {
+          verseRafId = requestAnimationFrame(tick);
+        } else {
+          verseRafId = null;
+        }
+      };
+      verseRafId = requestAnimationFrame(tick);
+    }
+
+    async function ensureSurahData(surah, initialPosSec = 0) {
+      const seq = ++verseFetchSeq;
+      if (surahCache.has(surah)) {
+        activeVerseSurah = null;
+        activeAyahIdx = -1;
+        syncVerse(initialPosSec * 1000);
+        return;
+      }
+      setVerseStatus(`${surah}:—`, "Loading verses…");
+      try {
+        const [timingRes, textRes] = await Promise.all([
+          fetch(`https://www.mp3quran.net/api/v3/ayat_timing?surah=${surah}&read=30`),
+          fetch(`https://api.quran.com/api/v4/quran/verses/uthmani?chapter_number=${surah}`)
+        ]);
+        if (!timingRes.ok || !textRes.ok) throw new Error("API error");
+        const [timingData, textData] = await Promise.all([timingRes.json(), textRes.json()]);
+        const textMap = new Map();
+        (textData.verses || []).forEach(v => {
+          const ayahNum = Number(String(v.verse_key || "").split(":")[1]);
+          if (ayahNum > 0 && v.text_uthmani) {
+            textMap.set(ayahNum, v.text_uthmani.trim());
+          }
+        });
+        const merged = (Array.isArray(timingData) ? timingData : [])
+          .filter(t => Number(t.ayah) > 0 && textMap.has(Number(t.ayah)))
+          .sort((a, b) => Number(a.start_time) - Number(b.start_time))
+          .map(t => ({
+            ayah: Number(t.ayah),
+            key: `${surah}:${Number(t.ayah)}`,
+            text: textMap.get(Number(t.ayah)),
+            startMs: Number(t.start_time),
+            endMs: Number(t.end_time)
+          }));
+        if (!merged.length) throw new Error("Empty verses");
+        if (merged[0].startMs > 500) {
+          merged.unshift({
+            ayah: 0,
+            key: "Bismillah",
+            text: BASMALAH_TEXT,
+            startMs: 0,
+            endMs: merged[0].startMs
+          });
+        }
+        surahCache.set(surah, merged);
+        if (seq !== verseFetchSeq || tracks[state.idx]?.surah !== surah) return;
+        activeVerseSurah = null;
+        activeAyahIdx = -1;
+        const curSec = audio.src && isFinite(audio.currentTime) && audio.currentTime > 0 ? audio.currentTime : initialPosSec;
+        syncVerse(curSec * 1000);
+        if (!audio.paused) startVerseLoop();
+      } catch {
+        if (seq !== verseFetchSeq || tracks[state.idx]?.surah !== surah) return;
+        setVerseStatus(`${surah}:—`, "Verse text unavailable offline");
+      }
+    }
+
+    if (typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(() => {
+        measureVerseOverflow();
+        syncVerse();
+      }).observe(verseViewport);
+    } else {
+      window.addEventListener("resize", () => {
+        measureVerseOverflow();
+        syncVerse();
+      });
+    }
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        measureVerseOverflow();
+        syncVerse();
+      });
+    }
+
     function loadTrack(i, autoplay = false, forceReload = false) {
       if (!forceReload && audio.src && state.idx !== i && !audio.ended && isFinite(audio.currentTime)) {
         state.positions[state.idx] = audio.currentTime;
       }
+      stopVerseLoop();
       state.idx = i;
       lastSavedSec = -1;
       save();
@@ -265,6 +486,7 @@
       setSeekUi(dur > 0 ? (savedPos / dur) * 100 : 0);
       updatePlayUi();
       renderList();
+      ensureSurahData(tracks[i].surah, savedPos);
       if (autoplay) audio.play().catch(() => {});
     }
 
@@ -287,7 +509,9 @@
       setSeekUi(pct);
       const dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (tracks[state.idx]?.duration || 0);
       if (dur > 0) {
-        updateTrackTimeUi((pct / 100) * dur, dur);
+        const target = (pct / 100) * dur;
+        updateTrackTimeUi(target, dur);
+        syncVerse(target * 1000);
       }
     });
 
@@ -304,6 +528,7 @@
         save();
         updateTrackTimeUi(target, dur);
         updateOverallBar();
+        syncVerse(target * 1000);
       }
       isSeeking = false;
     });
@@ -321,18 +546,22 @@
       setSeekUi(pct);
       updateTrackTimeUi(audio.currentTime, audio.duration);
       updateOverallBar();
+      syncVerse(audio.currentTime * 1000);
     });
 
     audio.addEventListener("play", () => {
       audio.playbackRate = state.speed;
       updatePlayUi();
       renderList();
+      startVerseLoop();
     });
 
     audio.addEventListener("pause", () => {
+      stopVerseLoop();
       if (!audio.ended && isFinite(audio.currentTime)) {
         state.positions[state.idx] = audio.currentTime;
         save();
+        syncVerse(audio.currentTime * 1000);
       }
       updatePlayUi();
       renderList();
@@ -381,6 +610,7 @@
     });
 
     audio.addEventListener("ended", () => {
+      stopVerseLoop();
       if (!state.done.includes(state.idx)) state.done.push(state.idx);
       delete state.positions[state.idx];
       save();
@@ -389,7 +619,42 @@
       loadTrack(next, hasNext, true);
     });
 
+    const verseStrip = document.getElementById("verseStrip");
+    const fontDecBtn = document.getElementById("fontDecBtn");
+    const fontIncBtn = document.getElementById("fontIncBtn");
+
+    function applyFontSize(size) {
+      const idx = FONT_SIZES.indexOf(size);
+      const safeIdx = idx === -1 ? 1 : idx;
+      state.fontSize = FONT_SIZES[safeIdx];
+      verseStrip.style.setProperty("--verse-font-size", `${state.fontSize}rem`);
+      fontDecBtn.disabled = safeIdx === 0;
+      fontIncBtn.disabled = safeIdx === FONT_SIZES.length - 1;
+      save();
+      measureVerseOverflow();
+      syncVerse();
+    }
+
+    fontDecBtn.onclick = () => {
+      const idx = FONT_SIZES.indexOf(state.fontSize);
+      if (idx > 0) applyFontSize(FONT_SIZES[idx - 1]);
+    };
+
+    fontIncBtn.onclick = () => {
+      const idx = FONT_SIZES.indexOf(state.fontSize);
+      if (idx >= 0 && idx < FONT_SIZES.length - 1) applyFontSize(FONT_SIZES[idx + 1]);
+    };
+
+    verseStrip.onclick = () => playPauseBtn.onclick();
+    verseStrip.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        playPauseBtn.onclick();
+      }
+    });
+
     initOverallBar();
+    applyFontSize(state.fontSize);
     renderSpeeds();
     renderList();
     loadTrack(state.idx || 0, false, true);
