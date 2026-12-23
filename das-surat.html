@@ -17,8 +17,13 @@
     .bar-seg { position: relative; height: 100%; background: #2d2d2d; cursor: pointer; overflow: hidden; transition: background 0.15s; }
     .bar-seg:hover { background: #3f3f3f; }
     .bar-seg.active { background: #383838; }
+    .bar-seg.special { background: #3d3118; }
+    .bar-seg.special:hover { background: #524120; }
+    .bar-seg.special.active { background: #4a3b1d; }
     .bar-seg-fill { height: 100%; width: 0%; background: #22c55e; transition: width 0.2s; }
     .bar-seg.active .bar-seg-fill { background: #4ade80; }
+    .bar-seg.special .bar-seg-fill { background: #f59e0b; }
+    .bar-seg.special.active .bar-seg-fill { background: #fbbf24; }
     .meta { display: flex; justify-content: space-between; font-size: 0.9rem; color: #bbb; font-variant-numeric: tabular-nums; }
     .player-bar { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 8px 12px; background: #141414; border: 1px solid #2e2e2e; border-radius: 999px; }
     .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border-radius: 50%; flex-shrink: 0; }
@@ -54,7 +59,13 @@
     ul { list-style: none; padding: 0; margin: 12px 0 0; }
     li { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; margin-bottom: 6px; background: #161616; }
     li.active { border-color: #22c55e; background: #16261c; }
+    li.special { background: linear-gradient(90deg, rgba(245, 158, 11, 0.13), rgba(245, 158, 11, 0.04)); border-color: rgba(245, 158, 11, 0.45); }
+    li.special .track-label { color: #fef3c7; font-weight: 500; }
+    .special-mark { color: #fbbf24; margin-left: 6px; font-size: 0.85em; }
+    li.special.active { border-color: #fbbf24; background: linear-gradient(90deg, rgba(245, 158, 11, 0.2), rgba(22, 38, 28, 0.85)); box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.22); }
     li.done .status { color: #22c55e; font-weight: 600; }
+    li.special.active .status { color: #fde68a; }
+    li.special.done .status { color: #fbbf24; }
     .status { font-size: 0.85rem; color: #999; }
     .qari-footer { margin-top: 14px; text-align: center; font-size: 0.85rem; color: #888; }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
@@ -74,7 +85,7 @@
       <span id="overallText">0 / 10 completed (0%)</span>
       <span id="overallTime">0:00 / 0:00</span>
     </div>
-    <audio id="player" preload="metadata"></audio>
+    <audio id="player" preload="auto"></audio>
     <div class="player-bar">
       <button id="playPauseBtn" class="icon-btn" type="button" aria-label="Play">
         <svg id="playIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"></polygon></svg>
@@ -119,7 +130,7 @@
     const tracks = [
       { surah: 6, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/006.mp3", label: "1. Al-An'am (Surah 6)", duration: 3335 },
       { surah: 18, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/018.mp3", label: "2. Al-Kahf (Surah 18)", duration: 1757 },
-      { surah: 36, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/036.mp3", label: "3. Ya-Sin (Surah 36)", duration: 789 },
+      { surah: 36, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/036.mp3", label: "3. Ya-Sin (Surah 36)", duration: 789, special: true },
       { surah: 37, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/037.mp3", label: "4. As-Saffat (Surah 37)", duration: 1069 },
       { surah: 41, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/041.mp3", label: "5. Fussilat (Surah 41)", duration: 922 },
       { surah: 42, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/042.mp3", label: "6. Ash-Shura (Surah 42)", duration: 927 },
@@ -151,6 +162,8 @@
     let pendingSeek = null;
     let lastSavedSec = -1;
     let isSeeking = false;
+    let shouldAutoplay = false;
+    let isLoadingTrack = false;
 
     const fmt = s => {
       if (!isFinite(s) || s < 0) return "0:00";
@@ -163,10 +176,25 @@
     };
 
     function updatePlayUi() {
-      const playing = !audio.paused;
+      const playing = !audio.paused || shouldAutoplay;
       playIcon.style.display = playing ? "none" : "";
       pauseIcon.style.display = playing ? "" : "none";
       playPauseBtn.setAttribute("aria-label", playing ? "Pause" : "Play");
+    }
+
+    function attemptPlay() {
+      audio.defaultPlaybackRate = state.speed;
+      audio.playbackRate = state.speed;
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch((err) => {
+          if (err && err.name === "NotAllowedError") {
+            shouldAutoplay = false;
+            updatePlayUi();
+            renderList();
+          }
+        });
+      }
     }
 
     function setSeekUi(pct) {
@@ -186,9 +214,11 @@
 
     function applySpeed(rate) {
       state.speed = rate;
+      audio.defaultPlaybackRate = rate;
       audio.playbackRate = rate;
       save();
       renderSpeeds();
+      updateMediaPositionState();
     }
 
     function renderSpeeds() {
@@ -213,7 +243,7 @@
       segFillEls.length = 0;
       tracks.forEach((t, i) => {
         const seg = document.createElement("div");
-        seg.className = "bar-seg";
+        seg.className = "bar-seg" + (t.special ? " special" : "");
         seg.style.flex = `${t.duration} 0 0`;
         seg.title = `${t.label} (${fmt(t.duration)})`;
         seg.onclick = () => handleTrackClick(i);
@@ -256,12 +286,15 @@
       tracks.forEach((t, i) => {
         const li = document.createElement("li");
         const isDone = state.done.includes(i);
+        if (t.special) li.classList.add("special");
         if (i === state.idx) li.classList.add("active");
         if (isDone) li.classList.add("done");
+        const isPlaying = !audio.paused || shouldAutoplay;
         const statusText = i === state.idx
-          ? (!audio.paused ? "Playing" : (isDone ? "Done" : ((audio.currentTime > 0 || state.positions[i] > 0) ? "Paused" : "Ready")))
+          ? (isPlaying ? "Playing" : (isDone ? "Done" : ((audio.currentTime > 0 || state.positions[i] > 0) ? "Paused" : "Ready")))
           : (isDone ? "Done" : "Pending");
-        li.innerHTML = `<span>${t.label}</span><span class="status">${statusText}</span>`;
+        const mark = t.special ? `<span class="special-mark" aria-hidden="true">✦</span>` : "";
+        li.innerHTML = `<span class="track-label">${t.label}${mark}</span><span class="status">${statusText}</span>`;
         li.onclick = () => handleTrackClick(i);
         listEl.appendChild(li);
       });
@@ -270,11 +303,17 @@
 
     function handleTrackClick(i) {
       if (i === state.idx && audio.src) {
-        if (audio.paused) {
-          audio.playbackRate = state.speed;
-          audio.play().catch(() => {});
+        if (audio.paused && !shouldAutoplay) {
+          shouldAutoplay = true;
+          updatePlayUi();
+          renderList();
+          attemptPlay();
         } else {
+          shouldAutoplay = false;
+          isLoadingTrack = false;
           audio.pause();
+          updatePlayUi();
+          renderList();
         }
         return;
       }
@@ -394,6 +433,57 @@
       verseRafId = requestAnimationFrame(tick);
     }
 
+    const surahFetchInFlight = new Set();
+
+    async function fetchSurahEntries(surah) {
+      if (surahCache.has(surah)) return surahCache.get(surah);
+      const [timingRes, textRes] = await Promise.all([
+        fetch(`https://www.mp3quran.net/api/v3/ayat_timing?surah=${surah}&read=30`),
+        fetch(`https://api.quran.com/api/v4/quran/verses/uthmani?chapter_number=${surah}`)
+      ]);
+      if (!timingRes.ok || !textRes.ok) throw new Error("API error");
+      const [timingData, textData] = await Promise.all([timingRes.json(), textRes.json()]);
+      const textMap = new Map();
+      (textData.verses || []).forEach(v => {
+        const ayahNum = Number(String(v.verse_key || "").split(":")[1]);
+        if (ayahNum > 0 && v.text_uthmani) {
+          textMap.set(ayahNum, v.text_uthmani.trim());
+        }
+      });
+      const merged = (Array.isArray(timingData) ? timingData : [])
+        .filter(t => Number(t.ayah) > 0 && textMap.has(Number(t.ayah)))
+        .sort((a, b) => Number(a.start_time) - Number(b.start_time))
+        .map(t => ({
+          ayah: Number(t.ayah),
+          key: `${surah}:${Number(t.ayah)}`,
+          text: textMap.get(Number(t.ayah)),
+          startMs: Number(t.start_time),
+          endMs: Number(t.end_time)
+        }));
+      if (!merged.length) throw new Error("Empty verses");
+      if (merged[0].startMs > 500) {
+        merged.unshift({
+          ayah: 0,
+          key: "Bismillah",
+          text: BASMALAH_TEXT,
+          startMs: 0,
+          endMs: merged[0].startMs
+        });
+      }
+      surahCache.set(surah, merged);
+      return merged;
+    }
+
+    function prefetchNextSurahData() {
+      const nextIdx = state.idx + 1 < tracks.length ? state.idx + 1 : 0;
+      const nextSurah = tracks[nextIdx]?.surah;
+      if (!nextSurah || surahCache.has(nextSurah) || surahFetchInFlight.has(nextSurah)) return;
+      surahFetchInFlight.add(nextSurah);
+      fetchSurahEntries(nextSurah).catch(() => {}).finally(() => {
+        surahFetchInFlight.delete(nextSurah);
+      });
+    }
+
     async function ensureSurahData(surah, initialPosSec = 0) {
       const seq = ++verseFetchSeq;
       if (surahCache.has(surah)) {
@@ -404,40 +494,7 @@
       }
       setVerseStatus(`${surah}:—`, "Loading verses…");
       try {
-        const [timingRes, textRes] = await Promise.all([
-          fetch(`https://www.mp3quran.net/api/v3/ayat_timing?surah=${surah}&read=30`),
-          fetch(`https://api.quran.com/api/v4/quran/verses/uthmani?chapter_number=${surah}`)
-        ]);
-        if (!timingRes.ok || !textRes.ok) throw new Error("API error");
-        const [timingData, textData] = await Promise.all([timingRes.json(), textRes.json()]);
-        const textMap = new Map();
-        (textData.verses || []).forEach(v => {
-          const ayahNum = Number(String(v.verse_key || "").split(":")[1]);
-          if (ayahNum > 0 && v.text_uthmani) {
-            textMap.set(ayahNum, v.text_uthmani.trim());
-          }
-        });
-        const merged = (Array.isArray(timingData) ? timingData : [])
-          .filter(t => Number(t.ayah) > 0 && textMap.has(Number(t.ayah)))
-          .sort((a, b) => Number(a.start_time) - Number(b.start_time))
-          .map(t => ({
-            ayah: Number(t.ayah),
-            key: `${surah}:${Number(t.ayah)}`,
-            text: textMap.get(Number(t.ayah)),
-            startMs: Number(t.start_time),
-            endMs: Number(t.end_time)
-          }));
-        if (!merged.length) throw new Error("Empty verses");
-        if (merged[0].startMs > 500) {
-          merged.unshift({
-            ayah: 0,
-            key: "Bismillah",
-            text: BASMALAH_TEXT,
-            startMs: 0,
-            endMs: merged[0].startMs
-          });
-        }
-        surahCache.set(surah, merged);
+        await fetchSurahEntries(surah);
         if (seq !== verseFetchSeq || tracks[state.idx]?.surah !== surah) return;
         activeVerseSurah = null;
         activeAyahIdx = -1;
@@ -469,25 +526,59 @@
       });
     }
 
+    function updateMediaPositionState() {
+      if (!("mediaSession" in navigator) || typeof navigator.mediaSession.setPositionState !== "function") return;
+      const dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (tracks[state.idx]?.duration || 0);
+      const pos = isFinite(audio.currentTime) ? Math.min(dur, Math.max(0, audio.currentTime)) : 0;
+      if (dur > 0) {
+        try {
+          navigator.mediaSession.setPositionState({
+            duration: dur,
+            playbackRate: audio.playbackRate || state.speed || 1,
+            position: pos
+          });
+        } catch {}
+      }
+    }
+
+    function updateMediaSession() {
+      if (!("mediaSession" in navigator)) return;
+      const track = tracks[state.idx];
+      if (track && typeof MediaMetadata !== "undefined") {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: track.label,
+          artist: "Saad Al-Ghamdi",
+          album: "Das Surat"
+        });
+      }
+      navigator.mediaSession.playbackState = audio.paused && !shouldAutoplay ? "paused" : "playing";
+      updateMediaPositionState();
+    }
+
     function loadTrack(i, autoplay = false, forceReload = false) {
       if (!forceReload && audio.src && state.idx !== i && !audio.ended && isFinite(audio.currentTime)) {
         state.positions[state.idx] = audio.currentTime;
       }
       stopVerseLoop();
+      shouldAutoplay = Boolean(autoplay);
       state.idx = i;
       lastSavedSec = -1;
       save();
       const savedPos = Number(state.positions[i]) || 0;
       pendingSeek = savedPos > 0 ? savedPos : null;
       const dur = tracks[i].duration || 0;
+      isLoadingTrack = Boolean(autoplay);
       audio.src = tracks[i].file;
+      audio.defaultPlaybackRate = state.speed;
       audio.playbackRate = state.speed;
+      audio.load();
       updateTrackTimeUi(savedPos, dur);
       setSeekUi(dur > 0 ? (savedPos / dur) * 100 : 0);
       updatePlayUi();
       renderList();
+      updateMediaSession();
       ensureSurahData(tracks[i].surah, savedPos);
-      if (autoplay) audio.play().catch(() => {});
+      if (autoplay) attemptPlay();
     }
 
     playPauseBtn.onclick = () => {
@@ -495,11 +586,17 @@
         loadTrack(state.idx || 0, true, true);
         return;
       }
-      if (audio.paused) {
-        audio.playbackRate = state.speed;
-        audio.play().catch(() => {});
+      if (audio.paused && !shouldAutoplay) {
+        shouldAutoplay = true;
+        updatePlayUi();
+        renderList();
+        attemptPlay();
       } else {
+        shouldAutoplay = false;
+        isLoadingTrack = false;
         audio.pause();
+        updatePlayUi();
+        renderList();
       }
     };
 
@@ -534,11 +631,12 @@
     });
 
     audio.addEventListener("loadedmetadata", () => {
+      audio.defaultPlaybackRate = state.speed;
       audio.playbackRate = state.speed;
       if (isFinite(audio.duration) && audio.duration > 0) {
         tracks[state.idx].duration = audio.duration;
       }
-      if (pendingSeek !== null && pendingSeek > 0 && isFinite(audio.duration) && pendingSeek < audio.duration - 0.5) {
+      if (pendingSeek !== null && pendingSeek > 0 && isFinite(audio.duration) && pendingSeek < audio.duration - 2) {
         audio.currentTime = pendingSeek;
       }
       pendingSeek = null;
@@ -547,17 +645,41 @@
       updateTrackTimeUi(audio.currentTime, audio.duration);
       updateOverallBar();
       syncVerse(audio.currentTime * 1000);
+      updateMediaPositionState();
+      if (shouldAutoplay && audio.paused && !audio.ended) {
+        attemptPlay();
+      }
+    });
+
+    audio.addEventListener("canplay", () => {
+      audio.playbackRate = state.speed;
+      if (shouldAutoplay && audio.paused && !audio.ended) {
+        attemptPlay();
+      }
     });
 
     audio.addEventListener("play", () => {
       audio.playbackRate = state.speed;
       updatePlayUi();
       renderList();
+      updateMediaSession();
+      startVerseLoop();
+    });
+
+    audio.addEventListener("playing", () => {
+      isLoadingTrack = false;
+      audio.playbackRate = state.speed;
+      updatePlayUi();
+      renderList();
+      updateMediaSession();
       startVerseLoop();
     });
 
     audio.addEventListener("pause", () => {
       stopVerseLoop();
+      if (!isLoadingTrack && !audio.ended) {
+        shouldAutoplay = false;
+      }
       if (!audio.ended && isFinite(audio.currentTime)) {
         state.positions[state.idx] = audio.currentTime;
         save();
@@ -565,6 +687,7 @@
       }
       updatePlayUi();
       renderList();
+      updateMediaSession();
     });
 
     const resetModal = document.getElementById("resetModal");
@@ -584,6 +707,7 @@
 
     document.getElementById("confirmResetBtn").onclick = () => {
       closeResetModal();
+      shouldAutoplay = false;
       audio.pause();
       state.idx = 0;
       state.done = [];
@@ -593,12 +717,15 @@
     };
 
     audio.addEventListener("timeupdate", () => {
+      const dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (tracks[state.idx]?.duration || 0);
       if (!isSeeking) {
-        const dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (tracks[state.idx]?.duration || 0);
         updateTrackTimeUi(audio.currentTime, dur);
         if (dur > 0) {
           setSeekUi((audio.currentTime / dur) * 100);
         }
+      }
+      if (dur > 0 && dur - audio.currentTime <= 20) {
+        prefetchNextSurahData();
       }
       const sec = Math.floor(audio.currentTime);
       if (!audio.ended && sec !== lastSavedSec) {
@@ -614,10 +741,63 @@
       if (!state.done.includes(state.idx)) state.done.push(state.idx);
       delete state.positions[state.idx];
       save();
-      const hasNext = state.idx + 1 < tracks.length;
-      const next = hasNext ? state.idx + 1 : 0;
-      loadTrack(next, hasNext, true);
+      let next = -1;
+      if (state.idx + 1 < tracks.length) {
+        next = state.idx + 1;
+      } else {
+        next = tracks.findIndex((_, i) => !state.done.includes(i));
+      }
+      const shouldContinue = next !== -1;
+      const targetIdx = shouldContinue ? next : 0;
+      if (shouldContinue) {
+        const nextDur = tracks[targetIdx].duration || 0;
+        const saved = Number(state.positions[targetIdx]) || 0;
+        if (state.done.includes(targetIdx) || (nextDur > 0 && saved >= nextDur - 2)) {
+          delete state.positions[targetIdx];
+        }
+      }
+      loadTrack(targetIdx, shouldContinue, true);
     });
+
+    if ("mediaSession" in navigator) {
+      const bindAction = (action, handler) => {
+        try { navigator.mediaSession.setActionHandler(action, handler); } catch {}
+      };
+      bindAction("play", () => {
+        shouldAutoplay = true;
+        if (!audio.src) {
+          loadTrack(state.idx || 0, true, true);
+        } else {
+          attemptPlay();
+        }
+      });
+      bindAction("pause", () => {
+        shouldAutoplay = false;
+        isLoadingTrack = false;
+        audio.pause();
+      });
+      bindAction("previoustrack", () => {
+        const prev = state.idx > 0 ? state.idx - 1 : tracks.length - 1;
+        loadTrack(prev, true);
+      });
+      bindAction("nexttrack", () => {
+        const next = state.idx + 1 < tracks.length ? state.idx + 1 : 0;
+        loadTrack(next, true);
+      });
+      bindAction("seekto", (details) => {
+        if (details && isFinite(details.seekTime) && isFinite(audio.duration) && audio.duration > 0) {
+          const target = Math.max(0, Math.min(audio.duration, details.seekTime));
+          audio.currentTime = target;
+          state.positions[state.idx] = target;
+          save();
+          updateTrackTimeUi(target, audio.duration);
+          setSeekUi((target / audio.duration) * 100);
+          updateOverallBar();
+          syncVerse(target * 1000);
+          updateMediaPositionState();
+        }
+      });
+    }
 
     const verseStrip = document.getElementById("verseStrip");
     const fontDecBtn = document.getElementById("fontDecBtn");
