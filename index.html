@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Das Surat — Saad Al-Ghamdi</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 680px; margin: 24px auto; padding: 0 16px; background: #111; color: #eee; }
+    .card { background: #1c1c1c; border: 1px solid #2e2e2e; border-radius: 12px; padding: 18px; }
+    .top-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    button { background: #262626; color: #eee; border: 1px solid #3f3f3f; border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 0.85rem; }
+    button:hover { background: #333; }
+    .bar-wrap { height: 10px; background: #2d2d2d; border-radius: 999px; overflow: hidden; margin: 10px 0 6px; }
+    .bar { height: 100%; width: 0%; background: #22c55e; transition: width 0.2s; }
+    .meta { display: flex; justify-content: space-between; font-size: 0.9rem; color: #bbb; }
+    audio { width: 100%; margin-top: 12px; }
+    ul { list-style: none; padding: 0; margin: 16px 0 0; }
+    li { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; margin-bottom: 6px; background: #161616; }
+    li.active { border-color: #22c55e; background: #16261c; }
+    li.done .status { color: #22c55e; font-weight: 600; }
+    .status { font-size: 0.85rem; color: #999; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="top-row">
+      <h2 style="margin:0 0 6px;">Das Surat — Saad Al-Ghamdi</h2>
+      <button id="resetBtn" type="button">Reset Progress</button>
+    </div>
+    <div id="nowPlaying" style="color:#a7f3d0; font-size:1rem;">Ready</div>
+    <div class="bar-wrap"><div class="bar" id="overallBar"></div></div>
+    <div class="meta">
+      <span id="overallText">0 / 10 completed (0%)</span>
+      <span id="trackTime">0:00 / 0:00</span>
+    </div>
+    <audio id="player" controls preload="metadata"></audio>
+    <ul id="playlist"></ul>
+  </div>
+
+  <script>
+    const tracks = [
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/006.mp3", label: "1. Al-An'am (Chapter 6)" },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/018.mp3", label: "2. Al-Kahf (Chapter 18)" },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/036.mp3", label: "3. Ya-Sin (Chapter 36)" },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/037.mp3", label: "4. As-Saffat (Chapter 37)" },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/041.mp3", label: "5. Fussilat (Chapter 41)" },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/042.mp3", label: "6. Ash-Shura (Chapter 42)" },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/044.mp3", label: "7. Ad-Dukhan (Chapter 44)" },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/048.mp3", label: "8. Al-Fath (Chapter 48)" },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/056.mp3", label: "9. Al-Waqi'ah (Chapter 56)" },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/067.mp3", label: "10. Al-Mulk (Chapter 67)" }
+    ];
+    const KEY = "das_surat_progress_v1";
+    const state = JSON.parse(localStorage.getItem(KEY) || '{"idx":0,"done":[]}');
+    const audio = document.getElementById("player");
+    const listEl = document.getElementById("playlist");
+
+    const fmt = s => !isFinite(s) ? "0:00" : `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
+    function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+
+    function renderList() {
+      listEl.innerHTML = "";
+      tracks.forEach((t, i) => {
+        const li = document.createElement("li");
+        const isDone = state.done.includes(i);
+        if (i === state.idx) li.classList.add("active");
+        if (isDone) li.classList.add("done");
+        li.innerHTML = `<span>${t.label}</span><span class="status">${isDone ? "Done" : (i === state.idx ? "Playing" : "Pending")}</span>`;
+        li.onclick = () => loadTrack(i, true);
+        listEl.appendChild(li);
+      });
+      const pct = Math.round((state.done.length / tracks.length) * 100);
+      document.getElementById("overallBar").style.width = `${pct}%`;
+      document.getElementById("overallText").textContent = `${state.done.length} / ${tracks.length} completed (${pct}%)`;
+    }
+
+    function loadTrack(i, autoplay = false) {
+      state.idx = i;
+      save();
+      audio.src = tracks[i].file;
+      document.getElementById("nowPlaying").textContent = `Now: ${tracks[i].label}`;
+      renderList();
+      if (autoplay) audio.play().catch(() => {});
+    }
+
+    document.getElementById("resetBtn").onclick = () => {
+      state.idx = 0;
+      state.done = [];
+      save();
+      loadTrack(0, false);
+    };
+
+    audio.addEventListener("timeupdate", () => {
+      document.getElementById("trackTime").textContent = `${fmt(audio.currentTime)} / ${fmt(audio.duration)}`;
+    });
+
+    audio.addEventListener("ended", () => {
+      if (!state.done.includes(state.idx)) state.done.push(state.idx);
+      const next = state.idx + 1 < tracks.length ? state.idx + 1 : 0;
+      loadTrack(next, state.idx + 1 < tracks.length);
+    });
+
+    renderList();
+    loadTrack(state.idx || 0, false);
+  </script>
+</body>
+</html>
