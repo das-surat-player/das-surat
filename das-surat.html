@@ -7,16 +7,18 @@
   <style>
     body { font-family: system-ui, sans-serif; max-width: 680px; margin: 24px auto; padding: 0 16px; background: #111; color: #eee; }
     .card { background: #1c1c1c; border: 1px solid #2e2e2e; border-radius: 12px; padding: 18px; }
-    .top-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-    button { background: #262626; color: #eee; border: 1px solid #3f3f3f; border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 0.85rem; }
+    button { background: #262626; color: #eee; border: 1px solid #3f3f3f; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 0.85rem; white-space: nowrap; }
     button:hover { background: #333; }
     .bar-wrap { height: 10px; background: #2d2d2d; border-radius: 999px; overflow: hidden; margin: 10px 0 6px; }
     .bar { height: 100%; width: 0%; background: #22c55e; transition: width 0.2s; }
     .meta { display: flex; justify-content: space-between; font-size: 0.9rem; color: #bbb; }
     audio { width: 100%; margin-top: 12px; }
-    .speed-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
-    .speed-label { font-size: 0.85rem; color: #bbb; margin-right: 4px; }
+    .controls-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+    .speed-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+    .speed-label { font-size: 0.85rem; color: #bbb; margin-right: 2px; }
     .speed-btn.active { border-color: #22c55e; background: #16261c; color: #a7f3d0; font-weight: 600; }
+    #resetBtn { background: #f1f3f4; color: #111; border-color: #e5e7eb; border-radius: 999px; padding: 6px 12px; font-weight: 600; }
+    #resetBtn:hover { background: #fff; }
     ul { list-style: none; padding: 0; margin: 16px 0 0; }
     li { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; margin-bottom: 6px; background: #161616; }
     li.active { border-color: #22c55e; background: #16261c; }
@@ -26,10 +28,6 @@
 </head>
 <body>
   <div class="card">
-    <div class="top-row">
-      <h2 style="margin:0 0 6px;">Das Surat — Saad Al-Ghamdi</h2>
-      <button id="resetBtn" type="button">Reset Progress</button>
-    </div>
     <div id="nowPlaying" style="color:#a7f3d0; font-size:1rem;">Ready</div>
     <div class="bar-wrap"><div class="bar" id="overallBar"></div></div>
     <div class="meta">
@@ -37,27 +35,30 @@
       <span id="trackTime">0:00 / 0:00</span>
     </div>
     <audio id="player" controls preload="metadata"></audio>
-    <div class="speed-row" id="speedRow">
-      <span class="speed-label">Speed:</span>
+    <div class="controls-row">
+      <div class="speed-row" id="speedRow">
+        <span class="speed-label">Speed:</span>
+      </div>
+      <button id="resetBtn" type="button">↺ Reset</button>
     </div>
     <ul id="playlist"></ul>
   </div>
 
   <script>
     const tracks = [
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/006.mp3", label: "1. Al-An'am (Chapter 6)" },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/018.mp3", label: "2. Al-Kahf (Chapter 18)" },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/036.mp3", label: "3. Ya-Sin (Chapter 36)" },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/037.mp3", label: "4. As-Saffat (Chapter 37)" },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/041.mp3", label: "5. Fussilat (Chapter 41)" },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/042.mp3", label: "6. Ash-Shura (Chapter 42)" },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/044.mp3", label: "7. Ad-Dukhan (Chapter 44)" },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/048.mp3", label: "8. Al-Fath (Chapter 48)" },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/056.mp3", label: "9. Al-Waqi'ah (Chapter 56)" },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/067.mp3", label: "10. Al-Mulk (Chapter 67)" }
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/006.mp3", label: "1. Al-An'am (Surah 6)" },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/018.mp3", label: "2. Al-Kahf (Surah 18)" },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/036.mp3", label: "3. Ya-Sin (Surah 36)" },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/037.mp3", label: "4. As-Saffat (Surah 37)" },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/041.mp3", label: "5. Fussilat (Surah 41)" },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/042.mp3", label: "6. Ash-Shura (Surah 42)" },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/044.mp3", label: "7. Ad-Dukhan (Surah 44)" },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/048.mp3", label: "8. Al-Fath (Surah 48)" },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/056.mp3", label: "9. Al-Waqi'ah (Surah 56)" },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/067.mp3", label: "10. Al-Mulk (Surah 67)" }
     ];
     const KEY = "das_surat_progress_v1";
-    const SPEEDS = [1, 1.25, 1.5, 1.75, 2];
+    const SPEEDS = [1, 1.5, 2];
     const rawState = JSON.parse(localStorage.getItem(KEY) || "{}");
     const state = {
       idx: Number.isInteger(rawState.idx) && rawState.idx >= 0 && rawState.idx < tracks.length ? rawState.idx : 0,
