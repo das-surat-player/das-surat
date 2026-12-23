@@ -16,8 +16,8 @@
     button:hover { background: #333; }
     button:focus-visible, .verse-strip:focus-visible, .choti-ayah:focus-visible { outline: 2px solid #22c55e; outline-offset: 2px; }
 
-    /* Compact top mode switcher */
-    .mode-tabs { display: flex; gap: 4px; padding: 3px; background: #141414; border: 1px solid #2e2e2e; border-radius: 10px; margin-bottom: 14px; }
+    /* Compact bottom mode switcher */
+    .mode-tabs { display: flex; gap: 4px; padding: 3px; background: #141414; border: 1px solid #2e2e2e; border-radius: 10px; margin-top: 14px; }
     .mode-tab { flex: 1; min-height: 40px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: #999; font-size: 0.88rem; font-weight: 500; padding: 6px 12px; }
     .mode-tab:hover { background: #1f1f1f; color: #eee; }
     .mode-tab.active { background: #16261c; border-color: rgba(34, 197, 94, 0.55); color: #a7f3d0; font-weight: 600; }
@@ -117,11 +117,6 @@
 </head>
 <body>
   <div class="card">
-    <div class="mode-tabs" role="tablist" aria-label="Recitation mode">
-      <button id="modeDasBtn" class="mode-tab active" type="button" role="tab" aria-selected="true" aria-controls="dasView">Das Surat</button>
-      <button id="modeChotiBtn" class="mode-tab" type="button" role="tab" aria-selected="false" aria-controls="chotiView">Choti Surat</button>
-    </div>
-
     <audio id="player" preload="auto"></audio>
 
     <div id="dasView" role="tabpanel" aria-labelledby="modeDasBtn">
@@ -207,6 +202,11 @@
     </div>
 
     <div class="qari-footer">Qari: Saad Al-Ghamdi</div>
+
+    <div class="mode-tabs" role="tablist" aria-label="Recitation mode">
+      <button id="modeDasBtn" class="mode-tab active" type="button" role="tab" aria-selected="true" aria-controls="dasView">Das Surat</button>
+      <button id="modeChotiBtn" class="mode-tab" type="button" role="tab" aria-selected="false" aria-controls="chotiView">Choti Surat</button>
+    </div>
   </div>
 
   <div class="modal-backdrop" id="resetModal" hidden>
@@ -649,7 +649,7 @@
     }
 
     function measureVerseOverflow() {
-      if (verseText.classList.contains("status-msg")) {
+      if (verseText.classList.contains("status-msg") || verseViewport.clientWidth <= 0) {
         verseOverflowPx = 0;
         verseViewport.classList.remove("overflowing");
         return;
@@ -933,12 +933,17 @@
       verseRafId = requestAnimationFrame(tick);
     }
 
+    let resizeRafId = null;
     if (typeof ResizeObserver !== "undefined") {
       new ResizeObserver(() => {
-        if (activeMode === "das") {
-          measureVerseOverflow();
-          syncVerse();
-        }
+        if (resizeRafId !== null) cancelAnimationFrame(resizeRafId);
+        resizeRafId = requestAnimationFrame(() => {
+          resizeRafId = null;
+          if (activeMode === "das") {
+            measureVerseOverflow();
+            syncVerse();
+          }
+        });
       }).observe(verseViewport);
     } else {
       window.addEventListener("resize", () => {
