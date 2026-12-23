@@ -57,12 +57,19 @@
       { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/067.mp3", label: "10. Al-Mulk (Chapter 67)" }
     ];
     const KEY = "das_surat_progress_v1";
-    const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
-    const state = JSON.parse(localStorage.getItem(KEY) || '{"idx":0,"done":[],"speed":1}');
-    if (!SPEEDS.includes(state.speed)) state.speed = 1;
+    const SPEEDS = [1, 1.25, 1.5, 1.75, 2];
+    const rawState = JSON.parse(localStorage.getItem(KEY) || "{}");
+    const state = {
+      idx: Number.isInteger(rawState.idx) && rawState.idx >= 0 && rawState.idx < tracks.length ? rawState.idx : 0,
+      done: Array.isArray(rawState.done) ? rawState.done : [],
+      speed: SPEEDS.includes(rawState.speed) ? rawState.speed : 1,
+      positions: rawState.positions && typeof rawState.positions === "object" ? rawState.positions : {}
+    };
     const audio = document.getElementById("player");
     const listEl = document.getElementById("playlist");
     const speedRow = document.getElementById("speedRow");
+    let pendingSeek = null;
+    let lastSavedSec = -1;
 
     const fmt = s => !isFinite(s) ? "0:00" : `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
     function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
@@ -93,8 +100,11 @@
         const isDone = state.done.includes(i);
         if (i === state.idx) li.classList.add("active");
         if (isDone) li.classList.add("done");
-        li.innerHTML = `<span>${t.label}</span><span class="status">${isDone ? "Done" : (i === state.idx ? "Playing" : "Pending")}</span>`;
-        li.onclick = () => loadTrack(i, true);
+        const statusText = i === state.idx
+          ? (!audio.paused ? "Playing" : (isDone ? "Done" : ((audio.currentTime > 0 || state.positions[i] > 0) ? "Paused" : "Ready")))
+          : (isDone ? "Done" : "Pending");
+        li.innerHTML = `<span>${t.label}</span><span class="status">${statusText}</span>`;
+        li.onclick = () => handleTrackClick(i);
         listEl.appendChild(li);
       });
       const pct = Math.round((state.done.length / tracks.length) * 100);
@@ -102,39 +112,89 @@
       document.getElementById("overallText").textContent = `${state.done.length} / ${tracks.length} completed (${pct}%)`;
     }
 
-    function loadTrack(i, autoplay = false) {
+    function handleTrackClick(i) {
+      if (i === state.idx && audio.src) {
+        if (audio.paused) {
+          audio.playbackRate = state.speed;
+          audio.play().catch(() => {});
+        } else {
+          audio.pause();
+        }
+        return;
+      }
+      loadTrack(i, true);
+    }
+
+    function loadTrack(i, autoplay = false, forceReload = false) {
+      if (!forceReload && audio.src && state.idx !== i && !audio.ended && isFinite(audio.currentTime)) {
+        state.positions[state.idx] = audio.currentTime;
+      }
       state.idx = i;
+      lastSavedSec = -1;
       save();
+      const savedPos = Number(state.positions[i]) || 0;
+      pendingSeek = savedPos > 0 ? savedPos : null;
       audio.src = tracks[i].file;
       audio.playbackRate = state.speed;
       document.getElementById("nowPlaying").textContent = `Now: ${tracks[i].label}`;
+      document.getElementById("trackTime").textContent = `${fmt(savedPos)} / 0:00`;
       renderList();
       if (autoplay) audio.play().catch(() => {});
     }
 
-    audio.addEventListener("loadedmetadata", () => { audio.playbackRate = state.speed; });
-    audio.addEventListener("play", () => { audio.playbackRate = state.speed; });
+    audio.addEventListener("loadedmetadata", () => {
+      audio.playbackRate = state.speed;
+      if (pendingSeek !== null && pendingSeek > 0 && isFinite(audio.duration) && pendingSeek < audio.duration - 0.5) {
+        audio.currentTime = pendingSeek;
+      }
+      pendingSeek = null;
+      document.getElementById("trackTime").textContent = `${fmt(audio.currentTime)} / ${fmt(audio.duration)}`;
+    });
+
+    audio.addEventListener("play", () => {
+      audio.playbackRate = state.speed;
+      renderList();
+    });
+
+    audio.addEventListener("pause", () => {
+      if (!audio.ended && isFinite(audio.currentTime)) {
+        state.positions[state.idx] = audio.currentTime;
+        save();
+      }
+      renderList();
+    });
 
     document.getElementById("resetBtn").onclick = () => {
+      audio.pause();
       state.idx = 0;
       state.done = [];
+      state.positions = {};
       save();
-      loadTrack(0, false);
+      loadTrack(0, false, true);
     };
 
     audio.addEventListener("timeupdate", () => {
       document.getElementById("trackTime").textContent = `${fmt(audio.currentTime)} / ${fmt(audio.duration)}`;
+      const sec = Math.floor(audio.currentTime);
+      if (!audio.ended && sec !== lastSavedSec) {
+        lastSavedSec = sec;
+        state.positions[state.idx] = audio.currentTime;
+        save();
+      }
     });
 
     audio.addEventListener("ended", () => {
       if (!state.done.includes(state.idx)) state.done.push(state.idx);
-      const next = state.idx + 1 < tracks.length ? state.idx + 1 : 0;
-      loadTrack(next, state.idx + 1 < tracks.length);
+      delete state.positions[state.idx];
+      save();
+      const hasNext = state.idx + 1 < tracks.length;
+      const next = hasNext ? state.idx + 1 : 0;
+      loadTrack(next, hasNext, true);
     });
 
     renderSpeeds();
     renderList();
-    loadTrack(state.idx || 0, false);
+    loadTrack(state.idx || 0, false, true);
   </script>
 </body>
 </html>
