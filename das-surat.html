@@ -14,6 +14,9 @@
     .bar { height: 100%; width: 0%; background: #22c55e; transition: width 0.2s; }
     .meta { display: flex; justify-content: space-between; font-size: 0.9rem; color: #bbb; }
     audio { width: 100%; margin-top: 12px; }
+    .speed-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .speed-label { font-size: 0.85rem; color: #bbb; margin-right: 4px; }
+    .speed-btn.active { border-color: #22c55e; background: #16261c; color: #a7f3d0; font-weight: 600; }
     ul { list-style: none; padding: 0; margin: 16px 0 0; }
     li { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; margin-bottom: 6px; background: #161616; }
     li.active { border-color: #22c55e; background: #16261c; }
@@ -34,6 +37,9 @@
       <span id="trackTime">0:00 / 0:00</span>
     </div>
     <audio id="player" controls preload="metadata"></audio>
+    <div class="speed-row" id="speedRow">
+      <span class="speed-label">Speed:</span>
+    </div>
     <ul id="playlist"></ul>
   </div>
 
@@ -51,12 +57,34 @@
       { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/067.mp3", label: "10. Al-Mulk (Chapter 67)" }
     ];
     const KEY = "das_surat_progress_v1";
-    const state = JSON.parse(localStorage.getItem(KEY) || '{"idx":0,"done":[]}');
+    const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
+    const state = JSON.parse(localStorage.getItem(KEY) || '{"idx":0,"done":[],"speed":1}');
+    if (!SPEEDS.includes(state.speed)) state.speed = 1;
     const audio = document.getElementById("player");
     const listEl = document.getElementById("playlist");
+    const speedRow = document.getElementById("speedRow");
 
     const fmt = s => !isFinite(s) ? "0:00" : `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
     function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+
+    function applySpeed(rate) {
+      state.speed = rate;
+      audio.playbackRate = rate;
+      save();
+      renderSpeeds();
+    }
+
+    function renderSpeeds() {
+      speedRow.querySelectorAll(".speed-btn").forEach(btn => btn.remove());
+      SPEEDS.forEach(rate => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "speed-btn" + (state.speed === rate ? " active" : "");
+        btn.textContent = `${rate}x`;
+        btn.onclick = () => applySpeed(rate);
+        speedRow.appendChild(btn);
+      });
+    }
 
     function renderList() {
       listEl.innerHTML = "";
@@ -78,10 +106,14 @@
       state.idx = i;
       save();
       audio.src = tracks[i].file;
+      audio.playbackRate = state.speed;
       document.getElementById("nowPlaying").textContent = `Now: ${tracks[i].label}`;
       renderList();
       if (autoplay) audio.play().catch(() => {});
     }
+
+    audio.addEventListener("loadedmetadata", () => { audio.playbackRate = state.speed; });
+    audio.addEventListener("play", () => { audio.playbackRate = state.speed; });
 
     document.getElementById("resetBtn").onclick = () => {
       state.idx = 0;
@@ -100,6 +132,7 @@
       loadTrack(next, state.idx + 1 < tracks.length);
     });
 
+    renderSpeeds();
     renderList();
     loadTrack(state.idx || 0, false);
   </script>
