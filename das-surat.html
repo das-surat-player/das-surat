@@ -73,7 +73,8 @@
     .choti-list li { min-height: 46px; padding: 10px 14px; border: 1px solid #262626; background: #161616; gap: 10px; transition: background 0.15s, border-color 0.15s; }
     .choti-list li:hover { background: #1f1f1f; border-color: #3a3a3a; }
     .choti-list li:last-child { margin-bottom: 0; }
-    .choti-row-title { font-size: 0.94rem; color: #f3f4f6; font-variant-numeric: tabular-nums; }
+    .choti-row-title { font-size: 0.94rem; color: #f3f4f6; font-variant-numeric: tabular-nums; min-width: 0; line-height: 1.35; }
+    .choti-hint { color: #9ca3af; font-size: 0.85em; font-weight: 400; }
     .choti-row-meta { font-size: 0.8rem; color: #999; font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
 
     /* Choti Surat single-surah player subview */
@@ -81,7 +82,7 @@
     .choti-back-btn { min-height: 38px; padding: 6px 12px; background: #161616; border-color: #333; color: #ddd; font-size: 0.84rem; }
     .choti-back-btn:hover { background: #242424; color: #fff; }
     .choti-heading { text-align: right; min-width: 0; }
-    .choti-surah-title { font-size: 1.05rem; font-weight: 600; color: #f3f4f6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .choti-surah-title { font-size: 1.02rem; font-weight: 600; color: #f3f4f6; line-height: 1.3; }
     .choti-surah-meta { font-size: 0.8rem; color: #999; font-variant-numeric: tabular-nums; margin-top: 2px; }
 
     .repeat-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
@@ -96,7 +97,7 @@
     .repeat-hint { font-size: 0.78rem; color: #a7f3d0; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
     .choti-script { --choti-font-size: 1.4rem; margin-top: 14px; padding-top: 14px; border-top: 1px solid #2a2a2a; display: flex; flex-direction: column; gap: 8px; direction: rtl; }
-    .choti-ayah { padding: 10px 14px; border-radius: 10px; border: 1px solid transparent; background: #151515; cursor: pointer; text-align: right; font-family: 'Amiri Quran', 'Scheherazade New', 'Traditional Arabic', serif; font-size: var(--choti-font-size, 1.4rem); line-height: 2.25; color: #e5e7eb; transition: background 0.16s, border-color 0.16s, color 0.16s; }
+    .choti-ayah { padding: 10px 14px; border-radius: 10px; border: 1px solid transparent; background: #151515; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; text-align: right; font-family: 'Amiri Quran', 'Scheherazade New', 'Traditional Arabic', serif; font-size: var(--choti-font-size, 1.4rem); line-height: 2.25; color: #e5e7eb; transition: background 0.16s, border-color 0.16s, color 0.16s; }
     .choti-ayah:hover { background: #1c1c1c; border-color: #303030; }
     .choti-ayah.bismillah { text-align: center; font-size: calc(var(--choti-font-size, 1.4rem) * 0.92); color: #d1d5db; padding: 8px 12px; }
     .choti-ayah.active { background: #16261c; border-color: rgba(34, 197, 94, 0.45); color: #f9fafb; }
@@ -236,26 +237,26 @@
     ];
 
     const chotiTracks = [
-      { surah: 114, name: "An-Nas", verses: 6, duration: 34 },
-      { surah: 113, name: "Al-Falaq", verses: 5, duration: 27 },
-      { surah: 112, name: "Al-Ikhlas", verses: 4, duration: 16 },
-      { surah: 111, name: "Al-Masad", verses: 5, duration: 31 },
-      { surah: 110, name: "An-Nasr", verses: 3, duration: 27 },
-      { surah: 109, name: "Al-Kafirun", verses: 6, duration: 39 },
-      { surah: 108, name: "Al-Kawthar", verses: 3, duration: 17 },
-      { surah: 107, name: "Al-Ma'un", verses: 7, duration: 40 },
-      { surah: 106, name: "Quraysh", verses: 4, duration: 30 },
-      { surah: 105, name: "Al-Fil", verses: 5, duration: 32 },
-      { surah: 104, name: "Al-Humazah", verses: 9, duration: 44 },
-      { surah: 103, name: "Al-Asr", verses: 3, duration: 21 },
-      { surah: 102, name: "At-Takathur", verses: 8, duration: 43 },
+      { surah: 114, name: "An-Nas", hint: "Qul A'udhu bi-Rabbin-Nas", verses: 6, duration: 34 },
+      { surah: 113, name: "Al-Falaq", hint: "Qul A'udhu bi-Rabbil-Falaq", verses: 5, duration: 27 },
+      { surah: 112, name: "Al-Ikhlas", hint: "Qul Huwallah", verses: 4, duration: 16 },
+      { surah: 111, name: "Al-Masad", hint: "Tabbat Yada", verses: 5, duration: 31 },
+      { surah: 110, name: "An-Nasr", hint: "Idha Ja'a", verses: 3, duration: 27 },
+      { surah: 109, name: "Al-Kafirun", hint: "Qul Ya Ayyuha", verses: 6, duration: 39 },
+      { surah: 108, name: "Al-Kawthar", hint: "Inna A'tayna", verses: 3, duration: 17 },
+      { surah: 107, name: "Al-Ma'un", hint: "Ara'ayta", verses: 7, duration: 40 },
+      { surah: 106, name: "Quraysh", hint: "Li-Ilafi", verses: 4, duration: 30 },
+      { surah: 105, name: "Al-Fil", hint: "Alam Tara", verses: 5, duration: 32 },
+      { surah: 104, name: "Al-Humazah", hint: "Waylun li-Kulli", verses: 9, duration: 44 },
+      { surah: 103, name: "Al-Asr", hint: "Wal-Asr", verses: 3, duration: 21 },
+      { surah: 102, name: "At-Takathur", hint: "Alhakum", verses: 8, duration: 43 },
       { surah: 101, name: "Al-Qari'ah", verses: 11, duration: 50 },
-      { surah: 100, name: "Al-Adiyat", verses: 11, duration: 56 },
-      { surah: 99, name: "Az-Zalzalah", verses: 8, duration: 47 },
-      { surah: 98, name: "Al-Bayyinah", verses: 8, duration: 111 },
-      { surah: 97, name: "Al-Qadr", verses: 5, duration: 36 },
-      { surah: 91, name: "Ash-Shams", verses: 15, duration: 71 },
-      { surah: 88, name: "Al-Ghashiyah", verses: 26, duration: 113 }
+      { surah: 100, name: "Al-Adiyat", hint: "Wal-Adiyat", verses: 11, duration: 56 },
+      { surah: 99, name: "Az-Zalzalah", hint: "Idha Zulzilat", verses: 8, duration: 47 },
+      { surah: 98, name: "Al-Bayyinah", hint: "Lam Yakun", verses: 8, duration: 111 },
+      { surah: 97, name: "Al-Qadr", hint: "Inna Anzalna", verses: 5, duration: 36 },
+      { surah: 91, name: "Ash-Shams", hint: "Wash-Shams", verses: 15, duration: 71 },
+      { surah: 88, name: "Al-Ghashiyah", hint: "Hal Ataka", verses: 26, duration: 113 }
     ].map(t => ({ ...t, file: `${AUDIO_BASE}${String(t.surah).padStart(3, "0")}.mp3` }));
 
     const KEY = "das_surat_progress_v1";
@@ -545,7 +546,8 @@
         const li = document.createElement("li");
         li.setAttribute("role", "button");
         li.setAttribute("tabindex", "0");
-        li.innerHTML = `<span class="choti-row-title">${i + 1}. ${t.name}</span><span class="choti-row-meta">Surah ${t.surah} · ${t.verses} verses</span>`;
+        const hintHtml = t.hint ? ` <span class="choti-hint">(${t.hint})</span>` : "";
+        li.innerHTML = `<span class="choti-row-title">${i + 1}. ${t.name}${hintHtml}</span><span class="choti-row-meta">Surah ${t.surah} · ${t.verses} verses</span>`;
         const open = () => openChotiSurah(i, true);
         li.onclick = open;
         li.addEventListener("keydown", (e) => {
@@ -780,6 +782,10 @@
       const surah = chotiTracks[chotiIdx]?.surah;
       const entries = surahCache.get(surah);
       if (!entries || idx < 0 || idx >= entries.length) return;
+      if (idx === chotiActiveAyahIdx) {
+        togglePlayPause();
+        return;
+      }
       const entry = entries[idx];
       const targetSec = Math.max(0, entry.startMs / 1000);
       if (chotiRepeatMode === "ayah") {
@@ -810,7 +816,7 @@
         div.className = "choti-ayah" + (entry.ayah === 0 ? " bismillah" : "");
         div.setAttribute("role", "button");
         div.setAttribute("tabindex", "0");
-        div.setAttribute("aria-label", entry.ayah === 0 ? "Jump to Bismillah" : `Jump to ayah ${entry.ayah}`);
+        div.setAttribute("aria-label", entry.ayah === 0 ? "Bismillah — play, pause, or jump" : `Ayah ${entry.ayah} — play, pause, or jump`);
         if (entry.ayah === 0) {
           div.textContent = entry.text;
         } else {
@@ -1027,7 +1033,8 @@
       chotiActiveAyahIdx = -1;
       pendingSeek = null;
       const track = chotiTracks[i];
-      chotiSurahTitle.textContent = track.name;
+      const hintHtml = track.hint ? ` <span class="choti-hint">(${track.hint})</span>` : "";
+      chotiSurahTitle.innerHTML = `${track.name}${hintHtml}`;
       chotiSurahMeta.textContent = `Surah ${track.surah} · ${track.verses} verses`;
       chotiListView.hidden = true;
       chotiPlayerView.hidden = false;
