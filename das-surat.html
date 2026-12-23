@@ -10,16 +10,19 @@
     .card { background: #1c1c1c; border: 1px solid #2e2e2e; border-radius: 12px; padding: 18px; }
     button { background: #262626; color: #eee; border: 1px solid #3f3f3f; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 0.85rem; white-space: nowrap; }
     button:hover { background: #333; }
-    .bar-wrap { height: 10px; background: #2d2d2d; border-radius: 999px; overflow: hidden; margin: 0 0 6px; }
-    .bar { height: 100%; width: 0%; background: #22c55e; transition: width 0.2s; }
-    .meta { display: flex; justify-content: space-between; font-size: 0.9rem; color: #bbb; }
-    .player-bar { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 8px 12px; background: #141414; border: 1px solid #2e2e2e; border-radius: 999px; }
+    .bar-wrap { display: flex; gap: 2px; height: 12px; background: #111; border-radius: 999px; overflow: hidden; margin: 0 0 6px; }
+    .bar-seg { position: relative; height: 100%; background: #2d2d2d; cursor: pointer; overflow: hidden; transition: background 0.15s; }
+    .bar-seg:hover { background: #3f3f3f; }
+    .bar-seg.active { background: #383838; }
+    .bar-seg-fill { height: 100%; width: 0%; background: #22c55e; transition: width 0.2s; }
+    .bar-seg.active .bar-seg-fill { background: #4ade80; }
+    .meta { display: flex; justify-content: space-between; font-size: 0.9rem; color: #bbb; font-variant-numeric: tabular-nums; }
+    .player-bar { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 8px 12px; background: #141414; border: 1px solid #2e2e2e; border-radius: 999px; }
     .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border-radius: 50%; flex-shrink: 0; }
     #playPauseBtn { background: #16261c; border-color: #22c55e; color: #a7f3d0; }
     #playPauseBtn:hover { background: #1d3626; }
-    #muteBtn { background: transparent; border-color: transparent; color: #aaa; }
-    #muteBtn:hover { background: #262626; color: #eee; }
-    .seek-bar { -webkit-appearance: none; appearance: none; flex: 1; height: 6px; border-radius: 999px; background: linear-gradient(to right, #22c55e var(--pct, 0%), #2d2d2d var(--pct, 0%)); outline: none; cursor: pointer; }
+    .time-label { font-size: 0.8rem; color: #bbb; font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
+    .seek-bar { -webkit-appearance: none; appearance: none; flex: 1; min-width: 60px; height: 6px; border-radius: 999px; background: linear-gradient(to right, #22c55e var(--pct, 0%), #2d2d2d var(--pct, 0%)); outline: none; cursor: pointer; }
     .seek-bar::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #22c55e; border: 2px solid #141414; cursor: pointer; }
     .seek-bar::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #22c55e; border: 2px solid #141414; cursor: pointer; }
     .controls-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
@@ -45,10 +48,10 @@
 </head>
 <body>
   <div class="card">
-    <div class="bar-wrap"><div class="bar" id="overallBar"></div></div>
+    <div class="bar-wrap" id="overallBarWrap"></div>
     <div class="meta">
       <span id="overallText">0 / 10 completed (0%)</span>
-      <span id="trackTime">0:00 / 0:00</span>
+      <span id="overallTime">0:00 / 0:00</span>
     </div>
     <audio id="player" preload="metadata"></audio>
     <div class="player-bar">
@@ -56,11 +59,9 @@
         <svg id="playIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"></polygon></svg>
         <svg id="pauseIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
       </button>
+      <span id="currentTime" class="time-label">0:00</span>
       <input id="seekBar" class="seek-bar" type="range" min="0" max="100" value="0" step="0.1" aria-label="Seek audio" />
-      <button id="muteBtn" class="icon-btn" type="button" aria-label="Mute">
-        <svg id="volIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
-        <svg id="muteIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
-      </button>
+      <span id="totalTime" class="time-label">0:00</span>
     </div>
     <div class="controls-row">
       <div class="speed-row" id="speedRow">
@@ -84,16 +85,16 @@
 
   <script>
     const tracks = [
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/006.mp3", label: "1. Al-An'am (Surah 6)" },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/018.mp3", label: "2. Al-Kahf (Surah 18)" },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/036.mp3", label: "3. Ya-Sin (Surah 36)" },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/037.mp3", label: "4. As-Saffat (Surah 37)" },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/041.mp3", label: "5. Fussilat (Surah 41)" },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/042.mp3", label: "6. Ash-Shura (Surah 42)" },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/044.mp3", label: "7. Ad-Dukhan (Surah 44)" },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/048.mp3", label: "8. Al-Fath (Surah 48)" },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/056.mp3", label: "9. Al-Waqi'ah (Surah 56)" },
-      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/067.mp3", label: "10. Al-Mulk (Surah 67)" }
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/006.mp3", label: "1. Al-An'am (Surah 6)", duration: 3335 },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/018.mp3", label: "2. Al-Kahf (Surah 18)", duration: 1757 },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/036.mp3", label: "3. Ya-Sin (Surah 36)", duration: 789 },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/037.mp3", label: "4. As-Saffat (Surah 37)", duration: 1069 },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/041.mp3", label: "5. Fussilat (Surah 41)", duration: 922 },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/042.mp3", label: "6. Ash-Shura (Surah 42)", duration: 927 },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/044.mp3", label: "7. Ad-Dukhan (Surah 44)", duration: 413 },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/048.mp3", label: "8. Al-Fath (Surah 48)", duration: 622 },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/056.mp3", label: "9. Al-Waqi'ah (Surah 56)", duration: 503 },
+      { file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/067.mp3", label: "10. Al-Mulk (Surah 67)", duration: 384 }
     ];
     const KEY = "das_surat_progress_v1";
     const SPEEDS = [1, 1.5, 2];
@@ -111,12 +112,21 @@
     const playIcon = document.getElementById("playIcon");
     const pauseIcon = document.getElementById("pauseIcon");
     const seekBar = document.getElementById("seekBar");
-    const muteBtn = document.getElementById("muteBtn");
-    const volIcon = document.getElementById("volIcon");
-    const muteIcon = document.getElementById("muteIcon");
+    const currentTimeEl = document.getElementById("currentTime");
+    const totalTimeEl = document.getElementById("totalTime");
     let pendingSeek = null;
     let lastSavedSec = -1;
     let isSeeking = false;
+
+    const fmt = s => {
+      if (!isFinite(s) || s < 0) return "0:00";
+      const total = Math.floor(s);
+      const hrs = Math.floor(total / 3600);
+      const mins = Math.floor((total % 3600) / 60);
+      const secs = total % 60;
+      if (hrs > 0) return `${hrs}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      return `${mins}:${String(secs).padStart(2, "0")}`;
+    };
 
     function updatePlayUi() {
       const playing = !audio.paused;
@@ -131,7 +141,13 @@
       seekBar.style.setProperty("--pct", `${clamped}%`);
     }
 
-    const fmt = s => !isFinite(s) ? "0:00" : `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
+    function updateTrackTimeUi(cur, dur) {
+      const safeDur = isFinite(dur) && dur > 0 ? dur : (tracks[state.idx]?.duration || 0);
+      const safeCur = isFinite(cur) && cur >= 0 ? cur : 0;
+      currentTimeEl.textContent = fmt(safeCur);
+      totalTimeEl.textContent = fmt(safeDur);
+    }
+
     function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
 
     function applySpeed(rate) {
@@ -153,6 +169,54 @@
       });
     }
 
+    const overallBarWrap = document.getElementById("overallBarWrap");
+    const segEls = [];
+    const segFillEls = [];
+
+    function initOverallBar() {
+      overallBarWrap.innerHTML = "";
+      segEls.length = 0;
+      segFillEls.length = 0;
+      tracks.forEach((t, i) => {
+        const seg = document.createElement("div");
+        seg.className = "bar-seg";
+        seg.style.flex = `${t.duration} 0 0`;
+        seg.title = `${t.label} (${fmt(t.duration)})`;
+        seg.onclick = () => handleTrackClick(i);
+        const fill = document.createElement("div");
+        fill.className = "bar-seg-fill";
+        seg.appendChild(fill);
+        overallBarWrap.appendChild(seg);
+        segEls.push(seg);
+        segFillEls.push(fill);
+      });
+    }
+
+    function updateOverallBar() {
+      let totalDuration = 0;
+      let listenedDuration = 0;
+      tracks.forEach((t, i) => {
+        const dur = t.duration || 1;
+        totalDuration += dur;
+        const isDone = state.done.includes(i);
+        const pos = isDone
+          ? dur
+          : (i === state.idx && audio.src && isFinite(audio.currentTime) ? audio.currentTime : (Number(state.positions[i]) || 0));
+        const clampedPos = Math.min(dur, Math.max(0, pos));
+        listenedDuration += clampedPos;
+        const segPct = (clampedPos / dur) * 100;
+        if (segEls[i]) {
+          segEls[i].style.flex = `${dur} 0 0`;
+          segEls[i].classList.toggle("active", i === state.idx);
+          segEls[i].classList.toggle("done", isDone);
+          segFillEls[i].style.width = `${segPct}%`;
+        }
+      });
+      const pct = totalDuration > 0 ? Math.round((listenedDuration / totalDuration) * 100) : 0;
+      document.getElementById("overallText").textContent = `${state.done.length} / ${tracks.length} completed (${pct}%)`;
+      document.getElementById("overallTime").textContent = `${fmt(listenedDuration)} / ${fmt(totalDuration)}`;
+    }
+
     function renderList() {
       listEl.innerHTML = "";
       tracks.forEach((t, i) => {
@@ -167,9 +231,7 @@
         li.onclick = () => handleTrackClick(i);
         listEl.appendChild(li);
       });
-      const pct = Math.round((state.done.length / tracks.length) * 100);
-      document.getElementById("overallBar").style.width = `${pct}%`;
-      document.getElementById("overallText").textContent = `${state.done.length} / ${tracks.length} completed (${pct}%)`;
+      updateOverallBar();
     }
 
     function handleTrackClick(i) {
@@ -194,10 +256,11 @@
       save();
       const savedPos = Number(state.positions[i]) || 0;
       pendingSeek = savedPos > 0 ? savedPos : null;
+      const dur = tracks[i].duration || 0;
       audio.src = tracks[i].file;
       audio.playbackRate = state.speed;
-      document.getElementById("trackTime").textContent = `${fmt(savedPos)} / 0:00`;
-      setSeekUi(0);
+      updateTrackTimeUi(savedPos, dur);
+      setSeekUi(dur > 0 ? (savedPos / dur) * 100 : 0);
       updatePlayUi();
       renderList();
       if (autoplay) audio.play().catch(() => {});
@@ -216,42 +279,46 @@
       }
     };
 
-    muteBtn.onclick = () => {
-      audio.muted = !audio.muted;
-      volIcon.style.display = audio.muted ? "none" : "";
-      muteIcon.style.display = audio.muted ? "" : "none";
-      muteBtn.setAttribute("aria-label", audio.muted ? "Unmute" : "Mute");
-    };
-
     seekBar.addEventListener("input", () => {
       isSeeking = true;
       const pct = Number(seekBar.value) || 0;
       setSeekUi(pct);
-      if (isFinite(audio.duration) && audio.duration > 0) {
-        const target = (pct / 100) * audio.duration;
-        document.getElementById("trackTime").textContent = `${fmt(target)} / ${fmt(audio.duration)}`;
+      const dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (tracks[state.idx]?.duration || 0);
+      if (dur > 0) {
+        updateTrackTimeUi((pct / 100) * dur, dur);
       }
     });
 
     seekBar.addEventListener("change", () => {
-      if (isFinite(audio.duration) && audio.duration > 0) {
-        const target = (Number(seekBar.value) / 100) * audio.duration;
-        audio.currentTime = target;
+      const dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (tracks[state.idx]?.duration || 0);
+      if (dur > 0) {
+        const target = (Number(seekBar.value) / 100) * dur;
+        if (isFinite(audio.duration) && audio.duration > 0) {
+          audio.currentTime = target;
+        } else {
+          pendingSeek = target;
+        }
         state.positions[state.idx] = target;
         save();
+        updateTrackTimeUi(target, dur);
+        updateOverallBar();
       }
       isSeeking = false;
     });
 
     audio.addEventListener("loadedmetadata", () => {
       audio.playbackRate = state.speed;
+      if (isFinite(audio.duration) && audio.duration > 0) {
+        tracks[state.idx].duration = audio.duration;
+      }
       if (pendingSeek !== null && pendingSeek > 0 && isFinite(audio.duration) && pendingSeek < audio.duration - 0.5) {
         audio.currentTime = pendingSeek;
       }
       pendingSeek = null;
       const pct = isFinite(audio.duration) && audio.duration > 0 ? (audio.currentTime / audio.duration) * 100 : 0;
       setSeekUi(pct);
-      document.getElementById("trackTime").textContent = `${fmt(audio.currentTime)} / ${fmt(audio.duration)}`;
+      updateTrackTimeUi(audio.currentTime, audio.duration);
+      updateOverallBar();
     });
 
     audio.addEventListener("play", () => {
@@ -296,9 +363,10 @@
 
     audio.addEventListener("timeupdate", () => {
       if (!isSeeking) {
-        document.getElementById("trackTime").textContent = `${fmt(audio.currentTime)} / ${fmt(audio.duration)}`;
-        if (isFinite(audio.duration) && audio.duration > 0) {
-          setSeekUi((audio.currentTime / audio.duration) * 100);
+        const dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (tracks[state.idx]?.duration || 0);
+        updateTrackTimeUi(audio.currentTime, dur);
+        if (dur > 0) {
+          setSeekUi((audio.currentTime / dur) * 100);
         }
       }
       const sec = Math.floor(audio.currentTime);
@@ -306,6 +374,7 @@
         lastSavedSec = sec;
         state.positions[state.idx] = audio.currentTime;
         save();
+        updateOverallBar();
       }
     });
 
@@ -318,6 +387,7 @@
       loadTrack(next, hasNext, true);
     });
 
+    initOverallBar();
     renderSpeeds();
     renderList();
     loadTrack(state.idx || 0, false, true);
