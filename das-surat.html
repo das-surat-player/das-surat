@@ -9,10 +9,20 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&display=swap" />
   <style>
     :root { color-scheme: dark; }
-    body { font-family: system-ui, sans-serif; max-width: 680px; margin: 24px auto; padding: 0 16px; background: #111; color: #eee; }
+    [hidden] { display: none !important; }
+    body { font-family: system-ui, sans-serif; max-width: 680px; margin: 24px auto; padding: 0 16px 32px; background: #111; color: #eee; }
     .card { background: #1c1c1c; border: 1px solid #2e2e2e; border-radius: 12px; padding: 18px; }
-    button { background: #262626; color: #eee; border: 1px solid #3f3f3f; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 0.85rem; white-space: nowrap; }
+    button { background: #262626; color: #eee; border: 1px solid #3f3f3f; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 0.85rem; white-space: nowrap; transition: background 0.15s, border-color 0.15s, color 0.15s; }
     button:hover { background: #333; }
+    button:focus-visible, .verse-strip:focus-visible, .choti-ayah:focus-visible { outline: 2px solid #22c55e; outline-offset: 2px; }
+
+    /* Compact top mode switcher */
+    .mode-tabs { display: flex; gap: 4px; padding: 3px; background: #141414; border: 1px solid #2e2e2e; border-radius: 10px; margin-bottom: 14px; }
+    .mode-tab { flex: 1; min-height: 40px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: #999; font-size: 0.88rem; font-weight: 500; padding: 6px 12px; }
+    .mode-tab:hover { background: #1f1f1f; color: #eee; }
+    .mode-tab.active { background: #16261c; border-color: rgba(34, 197, 94, 0.55); color: #a7f3d0; font-weight: 600; }
+
+    /* Shared & Das Surat styles (preserved) */
     .bar-wrap { display: flex; gap: 2px; height: 12px; background: #111; border-radius: 999px; overflow: hidden; margin: 0 0 6px; }
     .bar-seg { position: relative; height: 100%; background: #2d2d2d; cursor: pointer; overflow: hidden; transition: background 0.15s; }
     .bar-seg:hover { background: #3f3f3f; }
@@ -22,8 +32,8 @@
     .meta { display: flex; justify-content: space-between; font-size: 0.9rem; color: #bbb; font-variant-numeric: tabular-nums; }
     .player-bar { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 8px 12px; background: #141414; border: 1px solid #2e2e2e; border-radius: 999px; }
     .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border-radius: 50%; flex-shrink: 0; }
-    #playPauseBtn { background: #16261c; border-color: #22c55e; color: #a7f3d0; }
-    #playPauseBtn:hover { background: #1d3626; }
+    .play-pause-btn { background: #16261c; border-color: #22c55e; color: #a7f3d0; }
+    .play-pause-btn:hover { background: #1d3626; }
     .time-label { font-size: 0.8rem; color: #bbb; font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
     .seek-bar { -webkit-appearance: none; appearance: none; flex: 1; min-width: 60px; height: 6px; border-radius: 999px; background: linear-gradient(to right, #22c55e var(--pct, 0%), #2d2d2d var(--pct, 0%)); outline: none; cursor: pointer; }
     .seek-bar::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #22c55e; border: 2px solid #141414; cursor: pointer; }
@@ -35,8 +45,8 @@
     .speed-btn.active { border-color: #22c55e; background: #16261c; color: #a7f3d0; font-weight: 600; }
     .font-size-group { display: inline-flex; align-items: center; }
     .font-size-btn { padding: 5px 8px; line-height: 1.2; border-radius: 0; color: #ddd; }
-    #fontDecBtn { border-radius: 8px 0 0 8px; font-size: 0.78rem; }
-    #fontIncBtn { border-radius: 0 8px 8px 0; border-left: none; font-size: 0.9rem; }
+    .font-dec-btn { border-radius: 8px 0 0 8px; font-size: 0.78rem; }
+    .font-inc-btn { border-radius: 0 8px 8px 0; border-left: none; font-size: 0.9rem; }
     .font-size-btn:disabled { opacity: 0.38; cursor: default; background: #262626; }
     #resetBtn { background: #dc2626; color: #fff; border-color: #ef4444; border-radius: 999px; padding: 5px 10px; font-weight: 600; }
     #resetBtn:hover { background: #ef4444; }
@@ -57,6 +67,43 @@
     .special-mark { color: #fbbf24; margin-left: 6px; font-size: 0.85em; }
     li.done .status { color: #22c55e; font-weight: 600; }
     .status { font-size: 0.85rem; color: #999; }
+
+    /* Choti Surat list subview */
+    .choti-list { margin-top: 0; }
+    .choti-list li { min-height: 46px; padding: 10px 14px; border: 1px solid #262626; background: #161616; gap: 10px; transition: background 0.15s, border-color 0.15s; }
+    .choti-list li:hover { background: #1f1f1f; border-color: #3a3a3a; }
+    .choti-list li:last-child { margin-bottom: 0; }
+    .choti-row-title { font-size: 0.94rem; color: #f3f4f6; font-variant-numeric: tabular-nums; }
+    .choti-row-meta { font-size: 0.8rem; color: #999; font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
+
+    /* Choti Surat single-surah player subview */
+    .choti-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+    .choti-back-btn { min-height: 38px; padding: 6px 12px; background: #161616; border-color: #333; color: #ddd; font-size: 0.84rem; }
+    .choti-back-btn:hover { background: #242424; color: #fff; }
+    .choti-heading { text-align: right; min-width: 0; }
+    .choti-surah-title { font-size: 1.05rem; font-weight: 600; color: #f3f4f6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .choti-surah-meta { font-size: 0.8rem; color: #999; font-variant-numeric: tabular-nums; margin-top: 2px; }
+
+    .repeat-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .repeat-controls { display: flex; align-items: center; gap: 6px; }
+    .repeat-label { font-size: 0.85rem; color: #bbb; }
+    .repeat-group { display: inline-flex; align-items: center; }
+    .repeat-btn { padding: 5px 10px; border-radius: 0; color: #ccc; }
+    .repeat-btn:first-child { border-radius: 8px 0 0 8px; }
+    .repeat-btn:last-child { border-radius: 0 8px 8px 0; }
+    .repeat-btn + .repeat-btn { border-left: none; }
+    .repeat-btn.active { border-color: #22c55e; background: #16261c; color: #a7f3d0; font-weight: 600; position: relative; z-index: 1; }
+    .repeat-hint { font-size: 0.78rem; color: #a7f3d0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .choti-script { --choti-font-size: 1.4rem; margin-top: 14px; padding-top: 14px; border-top: 1px solid #2a2a2a; display: flex; flex-direction: column; gap: 8px; direction: rtl; }
+    .choti-ayah { padding: 10px 14px; border-radius: 10px; border: 1px solid transparent; background: #151515; cursor: pointer; text-align: right; font-family: 'Amiri Quran', 'Scheherazade New', 'Traditional Arabic', serif; font-size: var(--choti-font-size, 1.4rem); line-height: 2.25; color: #e5e7eb; transition: background 0.16s, border-color 0.16s, color 0.16s; }
+    .choti-ayah:hover { background: #1c1c1c; border-color: #303030; }
+    .choti-ayah.bismillah { text-align: center; font-size: calc(var(--choti-font-size, 1.4rem) * 0.92); color: #d1d5db; padding: 8px 12px; }
+    .choti-ayah.active { background: #16261c; border-color: rgba(34, 197, 94, 0.45); color: #f9fafb; }
+    .choti-ayah.loop-locked { border-color: #22c55e; }
+    .ayah-num { display: inline-block; margin-right: 6px; font-size: 0.78em; color: #86efac; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .choti-script-status { direction: ltr; text-align: center; padding: 24px 12px; font-size: 0.88rem; color: #888; font-family: system-ui, sans-serif; }
+
     .qari-footer { margin-top: 14px; text-align: center; font-size: 0.85rem; color: #888; }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
     .modal-backdrop[hidden] { display: none; }
@@ -70,38 +117,95 @@
 </head>
 <body>
   <div class="card">
-    <div class="bar-wrap" id="overallBarWrap"></div>
-    <div class="meta">
-      <span id="overallText">0 / 10 completed (0%)</span>
-      <span id="overallTime">0:00 / 0:00</span>
+    <div class="mode-tabs" role="tablist" aria-label="Recitation mode">
+      <button id="modeDasBtn" class="mode-tab active" type="button" role="tab" aria-selected="true" aria-controls="dasView">Das Surat</button>
+      <button id="modeChotiBtn" class="mode-tab" type="button" role="tab" aria-selected="false" aria-controls="chotiView">Choti Surat</button>
     </div>
+
     <audio id="player" preload="auto"></audio>
-    <div class="player-bar">
-      <button id="playPauseBtn" class="icon-btn" type="button" aria-label="Play">
-        <svg id="playIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"></polygon></svg>
-        <svg id="pauseIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
-      </button>
-      <span id="currentTime" class="time-label">0:00</span>
-      <input id="seekBar" class="seek-bar" type="range" min="0" max="100" value="0" step="0.1" aria-label="Seek audio" />
-      <span id="totalTime" class="time-label">0:00</span>
-    </div>
-    <div class="controls-row">
-      <div class="speed-row" id="speedRow">
-        <span class="speed-label">Speed:</span>
+
+    <div id="dasView" role="tabpanel" aria-labelledby="modeDasBtn">
+      <div class="bar-wrap" id="overallBarWrap"></div>
+      <div class="meta">
+        <span id="overallText">0 / 10 completed (0%)</span>
+        <span id="overallTime">0:00 / 0:00</span>
       </div>
-      <div class="font-size-group" role="group" aria-label="Arabic font size">
-        <button id="fontDecBtn" class="font-size-btn" type="button" aria-label="Decrease Arabic font size" title="Decrease Arabic font size">A-</button>
-        <button id="fontIncBtn" class="font-size-btn" type="button" aria-label="Increase Arabic font size" title="Increase Arabic font size">A+</button>
+      <div class="player-bar">
+        <button id="playPauseBtn" class="icon-btn play-pause-btn" type="button" aria-label="Play">
+          <svg id="playIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"></polygon></svg>
+          <svg id="pauseIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+        </button>
+        <span id="currentTime" class="time-label">0:00</span>
+        <input id="seekBar" class="seek-bar" type="range" min="0" max="100" value="0" step="0.1" aria-label="Seek audio" />
+        <span id="totalTime" class="time-label">0:00</span>
       </div>
-      <button id="resetBtn" type="button">↺ Reset</button>
+      <div class="controls-row">
+        <div class="speed-row" id="speedRow">
+          <span class="speed-label">Speed:</span>
+        </div>
+        <div class="font-size-group" role="group" aria-label="Arabic font size">
+          <button id="fontDecBtn" class="font-size-btn font-dec-btn" type="button" aria-label="Decrease Arabic font size" title="Decrease Arabic font size">A-</button>
+          <button id="fontIncBtn" class="font-size-btn font-inc-btn" type="button" aria-label="Increase Arabic font size" title="Increase Arabic font size">A+</button>
+        </div>
+        <button id="resetBtn" type="button">↺ Reset</button>
+      </div>
+      <div class="verse-strip" id="verseStrip" role="button" tabindex="0" aria-live="polite" aria-label="Play or pause recitation">
+        <span class="verse-badge muted" id="verseBadge">...</span>
+        <div class="verse-viewport" id="verseViewport">
+          <span class="verse-text status-msg" id="verseText" dir="rtl" lang="ar">Loading verses…</span>
+        </div>
+      </div>
+      <ul id="playlist"></ul>
     </div>
-    <div class="verse-strip" id="verseStrip" role="button" tabindex="0" aria-live="polite" aria-label="Play or pause recitation">
-      <span class="verse-badge muted" id="verseBadge">...</span>
-      <div class="verse-viewport" id="verseViewport">
-        <span class="verse-text status-msg" id="verseText" dir="rtl" lang="ar">Loading verses…</span>
+
+    <div id="chotiView" role="tabpanel" aria-labelledby="modeChotiBtn" hidden>
+      <div id="chotiListView">
+        <ul id="chotiList" class="choti-list"></ul>
+      </div>
+
+      <div id="chotiPlayerView" hidden>
+        <div class="choti-header">
+          <button id="chotiBackBtn" class="choti-back-btn" type="button">← All Surahs</button>
+          <div class="choti-heading">
+            <div id="chotiSurahTitle" class="choti-surah-title"></div>
+            <div id="chotiSurahMeta" class="choti-surah-meta"></div>
+          </div>
+        </div>
+        <div class="player-bar">
+          <button id="chotiPlayPauseBtn" class="icon-btn play-pause-btn" type="button" aria-label="Play">
+            <svg id="chotiPlayIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"></polygon></svg>
+            <svg id="chotiPauseIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+          </button>
+          <span id="chotiCurrentTime" class="time-label">0:00</span>
+          <input id="chotiSeekBar" class="seek-bar" type="range" min="0" max="100" value="0" step="0.1" aria-label="Seek audio" />
+          <span id="chotiTotalTime" class="time-label">0:00</span>
+        </div>
+        <div class="controls-row">
+          <div class="speed-row" id="chotiSpeedRow">
+            <span class="speed-label">Speed:</span>
+          </div>
+          <div class="font-size-group" role="group" aria-label="Arabic font size">
+            <button id="chotiFontDecBtn" class="font-size-btn font-dec-btn" type="button" aria-label="Decrease Arabic font size" title="Decrease Arabic font size">A-</button>
+            <button id="chotiFontIncBtn" class="font-size-btn font-inc-btn" type="button" aria-label="Increase Arabic font size" title="Increase Arabic font size">A+</button>
+          </div>
+        </div>
+        <div class="repeat-row">
+          <div class="repeat-controls">
+            <span class="repeat-label">Repeat:</span>
+            <div class="repeat-group" role="group" aria-label="Repeat mode">
+              <button class="repeat-btn" type="button" data-repeat="off">Off</button>
+              <button class="repeat-btn" type="button" data-repeat="surah">Surah</button>
+              <button class="repeat-btn" type="button" data-repeat="ayah">Ayah</button>
+            </div>
+          </div>
+          <span id="chotiRepeatHint" class="repeat-hint" hidden></span>
+        </div>
+        <div id="chotiScript" class="choti-script" lang="ar" aria-live="polite">
+          <div class="choti-script-status">Loading verses…</div>
+        </div>
       </div>
     </div>
-    <ul id="playlist"></ul>
+
     <div class="qari-footer">Qari: Saad Al-Ghamdi</div>
   </div>
 
@@ -117,21 +221,50 @@
   </div>
 
   <script>
+    const AUDIO_BASE = "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/";
     const tracks = [
-      { surah: 6, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/006.mp3", label: "1. Al-An'am (Surah 6)", duration: 3335 },
-      { surah: 18, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/018.mp3", label: "2. Al-Kahf (Surah 18)", duration: 1757 },
-      { surah: 36, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/036.mp3", label: "3. Ya-Sin (Surah 36)", duration: 789, special: true },
-      { surah: 37, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/037.mp3", label: "4. As-Saffat (Surah 37)", duration: 1069 },
-      { surah: 41, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/041.mp3", label: "5. Fussilat (Surah 41)", duration: 922 },
-      { surah: 42, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/042.mp3", label: "6. Ash-Shura (Surah 42)", duration: 927 },
-      { surah: 44, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/044.mp3", label: "7. Ad-Dukhan (Surah 44)", duration: 413 },
-      { surah: 48, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/048.mp3", label: "8. Al-Fath (Surah 48)", duration: 622 },
-      { surah: 56, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/056.mp3", label: "9. Al-Waqi'ah (Surah 56)", duration: 503 },
-      { surah: 67, file: "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/067.mp3", label: "10. Al-Mulk (Surah 67)", duration: 384 }
+      { surah: 6, file: `${AUDIO_BASE}006.mp3`, label: "1. Al-An'am (Surah 6)", duration: 3335 },
+      { surah: 18, file: `${AUDIO_BASE}018.mp3`, label: "2. Al-Kahf (Surah 18)", duration: 1757 },
+      { surah: 36, file: `${AUDIO_BASE}036.mp3`, label: "3. Ya-Sin (Surah 36)", duration: 789, special: true },
+      { surah: 37, file: `${AUDIO_BASE}037.mp3`, label: "4. As-Saffat (Surah 37)", duration: 1069 },
+      { surah: 41, file: `${AUDIO_BASE}041.mp3`, label: "5. Fussilat (Surah 41)", duration: 922 },
+      { surah: 42, file: `${AUDIO_BASE}042.mp3`, label: "6. Ash-Shura (Surah 42)", duration: 927 },
+      { surah: 44, file: `${AUDIO_BASE}044.mp3`, label: "7. Ad-Dukhan (Surah 44)", duration: 413 },
+      { surah: 48, file: `${AUDIO_BASE}048.mp3`, label: "8. Al-Fath (Surah 48)", duration: 622 },
+      { surah: 56, file: `${AUDIO_BASE}056.mp3`, label: "9. Al-Waqi'ah (Surah 56)", duration: 503 },
+      { surah: 67, file: `${AUDIO_BASE}067.mp3`, label: "10. Al-Mulk (Surah 67)", duration: 384 }
     ];
+
+    const chotiTracks = [
+      { surah: 114, name: "An-Nas", verses: 6, duration: 34 },
+      { surah: 113, name: "Al-Falaq", verses: 5, duration: 27 },
+      { surah: 112, name: "Al-Ikhlas", verses: 4, duration: 16 },
+      { surah: 111, name: "Al-Masad", verses: 5, duration: 31 },
+      { surah: 110, name: "An-Nasr", verses: 3, duration: 27 },
+      { surah: 109, name: "Al-Kafirun", verses: 6, duration: 39 },
+      { surah: 108, name: "Al-Kawthar", verses: 3, duration: 17 },
+      { surah: 107, name: "Al-Ma'un", verses: 7, duration: 40 },
+      { surah: 106, name: "Quraysh", verses: 4, duration: 30 },
+      { surah: 105, name: "Al-Fil", verses: 5, duration: 32 },
+      { surah: 104, name: "Al-Humazah", verses: 9, duration: 44 },
+      { surah: 103, name: "Al-Asr", verses: 3, duration: 21 },
+      { surah: 102, name: "At-Takathur", verses: 8, duration: 43 },
+      { surah: 101, name: "Al-Qari'ah", verses: 11, duration: 50 },
+      { surah: 100, name: "Al-Adiyat", verses: 11, duration: 56 },
+      { surah: 99, name: "Az-Zalzalah", verses: 8, duration: 47 },
+      { surah: 98, name: "Al-Bayyinah", verses: 8, duration: 111 },
+      { surah: 97, name: "Al-Qadr", verses: 5, duration: 36 },
+      { surah: 91, name: "Ash-Shams", verses: 15, duration: 71 },
+      { surah: 88, name: "Al-Ghashiyah", verses: 26, duration: 113 }
+    ].map(t => ({ ...t, file: `${AUDIO_BASE}${String(t.surah).padStart(3, "0")}.mp3` }));
+
     const KEY = "das_surat_progress_v1";
+    const CHOTI_PREFS_KEY = "choti_surat_prefs_v1";
     const SPEEDS = [1, 1.5, 2];
     const FONT_SIZES = [1.1, 1.25, 1.45, 1.7, 2.0, 2.35];
+    const REPEAT_MODES = ["off", "surah", "ayah"];
+    const BASMALAH_TEXT = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ";
+
     const rawState = JSON.parse(localStorage.getItem(KEY) || "{}");
     const state = {
       idx: Number.isInteger(rawState.idx) && rawState.idx >= 0 && rawState.idx < tracks.length ? rawState.idx : 0,
@@ -140,7 +273,27 @@
       fontSize: FONT_SIZES.includes(rawState.fontSize) ? rawState.fontSize : 1.25,
       positions: rawState.positions && typeof rawState.positions === "object" ? rawState.positions : {}
     };
+
+    const rawChotiPrefs = JSON.parse(localStorage.getItem(CHOTI_PREFS_KEY) || "{}");
+    let chotiRepeatMode = REPEAT_MODES.includes(rawChotiPrefs.repeatMode) ? rawChotiPrefs.repeatMode : "off";
+
+    let activeMode = "das";
+    let chotiIdx = 0;
+    let chotiSubView = "list";
+    let chotiActiveSurah = null;
+    let chotiActiveAyahIdx = -1;
+    let chotiLoopAyahIdx = -1;
+    let chotiAyahEls = [];
+    let chotiFetchSeq = 0;
+
+    const prefersReducedMotion = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
     const audio = document.getElementById("player");
+    const modeDasBtn = document.getElementById("modeDasBtn");
+    const modeChotiBtn = document.getElementById("modeChotiBtn");
+    const dasView = document.getElementById("dasView");
+    const chotiView = document.getElementById("chotiView");
+
     const listEl = document.getElementById("playlist");
     const speedRow = document.getElementById("speedRow");
     const playPauseBtn = document.getElementById("playPauseBtn");
@@ -149,11 +302,46 @@
     const seekBar = document.getElementById("seekBar");
     const currentTimeEl = document.getElementById("currentTime");
     const totalTimeEl = document.getElementById("totalTime");
+
+    const chotiListView = document.getElementById("chotiListView");
+    const chotiPlayerView = document.getElementById("chotiPlayerView");
+    const chotiListEl = document.getElementById("chotiList");
+    const chotiBackBtn = document.getElementById("chotiBackBtn");
+    const chotiSurahTitle = document.getElementById("chotiSurahTitle");
+    const chotiSurahMeta = document.getElementById("chotiSurahMeta");
+    const chotiPlayPauseBtn = document.getElementById("chotiPlayPauseBtn");
+    const chotiPlayIcon = document.getElementById("chotiPlayIcon");
+    const chotiPauseIcon = document.getElementById("chotiPauseIcon");
+    const chotiSeekBar = document.getElementById("chotiSeekBar");
+    const chotiCurrentTimeEl = document.getElementById("chotiCurrentTime");
+    const chotiTotalTimeEl = document.getElementById("chotiTotalTime");
+    const chotiSpeedRow = document.getElementById("chotiSpeedRow");
+    const chotiFontDecBtn = document.getElementById("chotiFontDecBtn");
+    const chotiFontIncBtn = document.getElementById("chotiFontIncBtn");
+    const chotiRepeatHint = document.getElementById("chotiRepeatHint");
+    const chotiRepeatBtns = Array.from(document.querySelectorAll(".repeat-btn"));
+    const chotiScriptEl = document.getElementById("chotiScript");
+
+    const verseStrip = document.getElementById("verseStrip");
+    const fontDecBtn = document.getElementById("fontDecBtn");
+    const fontIncBtn = document.getElementById("fontIncBtn");
+    const verseBadge = document.getElementById("verseBadge");
+    const verseViewport = document.getElementById("verseViewport");
+    const verseText = document.getElementById("verseText");
+
+    const surahCache = new Map();
+    const surahFetchInFlight = new Set();
+
     let pendingSeek = null;
     let lastSavedSec = -1;
     let isSeeking = false;
     let shouldAutoplay = false;
     let isLoadingTrack = false;
+    let verseFetchSeq = 0;
+    let activeVerseSurah = null;
+    let activeAyahIdx = -1;
+    let verseOverflowPx = 0;
+    let verseRafId = null;
 
     const fmt = s => {
       if (!isFinite(s) || s < 0) return "0:00";
@@ -165,11 +353,25 @@
       return `${mins}:${String(secs).padStart(2, "0")}`;
     };
 
+    const ARABIC_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+    const toArabicDigits = n => String(n).replace(/\d/g, d => ARABIC_DIGITS[Number(d)]);
+
+    function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+    function saveChotiPrefs() { localStorage.setItem(CHOTI_PREFS_KEY, JSON.stringify({ repeatMode: chotiRepeatMode })); }
+
+    function getActiveTrack() {
+      return activeMode === "choti" ? chotiTracks[chotiIdx] : tracks[state.idx];
+    }
+
     function updatePlayUi() {
       const playing = !audio.paused || shouldAutoplay;
-      playIcon.style.display = playing ? "none" : "";
-      pauseIcon.style.display = playing ? "" : "none";
-      playPauseBtn.setAttribute("aria-label", playing ? "Pause" : "Play");
+      playIcon.style.display = playing && activeMode === "das" ? "none" : "";
+      pauseIcon.style.display = playing && activeMode === "das" ? "" : "none";
+      playPauseBtn.setAttribute("aria-label", playing && activeMode === "das" ? "Pause" : "Play");
+
+      chotiPlayIcon.style.display = playing && activeMode === "choti" ? "none" : "";
+      chotiPauseIcon.style.display = playing && activeMode === "choti" ? "" : "none";
+      chotiPlayPauseBtn.setAttribute("aria-label", playing && activeMode === "choti" ? "Pause" : "Play");
     }
 
     function attemptPlay() {
@@ -181,7 +383,7 @@
           if (err && err.name === "NotAllowedError") {
             shouldAutoplay = false;
             updatePlayUi();
-            renderList();
+            if (activeMode === "das") renderList();
           }
         });
       }
@@ -189,18 +391,27 @@
 
     function setSeekUi(pct) {
       const clamped = Math.max(0, Math.min(100, isFinite(pct) ? pct : 0));
-      seekBar.value = clamped;
-      seekBar.style.setProperty("--pct", `${clamped}%`);
+      if (activeMode === "choti") {
+        chotiSeekBar.value = clamped;
+        chotiSeekBar.style.setProperty("--pct", `${clamped}%`);
+      } else {
+        seekBar.value = clamped;
+        seekBar.style.setProperty("--pct", `${clamped}%`);
+      }
     }
 
     function updateTrackTimeUi(cur, dur) {
-      const safeDur = isFinite(dur) && dur > 0 ? dur : (tracks[state.idx]?.duration || 0);
+      const activeTrack = getActiveTrack();
+      const safeDur = isFinite(dur) && dur > 0 ? dur : (activeTrack?.duration || 0);
       const safeCur = isFinite(cur) && cur >= 0 ? cur : 0;
-      currentTimeEl.textContent = fmt(safeCur);
-      totalTimeEl.textContent = fmt(safeDur);
+      if (activeMode === "choti") {
+        chotiCurrentTimeEl.textContent = fmt(safeCur);
+        chotiTotalTimeEl.textContent = fmt(safeDur);
+      } else {
+        currentTimeEl.textContent = fmt(safeCur);
+        totalTimeEl.textContent = fmt(safeDur);
+      }
     }
-
-    function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
 
     function applySpeed(rate) {
       state.speed = rate;
@@ -212,17 +423,53 @@
     }
 
     function renderSpeeds() {
-      speedRow.querySelectorAll(".speed-btn").forEach(btn => btn.remove());
-      SPEEDS.forEach(rate => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "speed-btn" + (state.speed === rate ? " active" : "");
-        btn.textContent = `${rate}x`;
-        btn.onclick = () => applySpeed(rate);
-        speedRow.appendChild(btn);
+      [speedRow, chotiSpeedRow].forEach(container => {
+        container.querySelectorAll(".speed-btn").forEach(btn => btn.remove());
+        SPEEDS.forEach(rate => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "speed-btn" + (state.speed === rate ? " active" : "");
+          btn.textContent = `${rate}x`;
+          btn.onclick = () => applySpeed(rate);
+          container.appendChild(btn);
+        });
       });
     }
 
+    function applyFontSize(size) {
+      const idx = FONT_SIZES.indexOf(size);
+      const safeIdx = idx === -1 ? 1 : idx;
+      state.fontSize = FONT_SIZES[safeIdx];
+      verseStrip.style.setProperty("--verse-font-size", `${state.fontSize}rem`);
+      chotiScriptEl.style.setProperty("--choti-font-size", `${(state.fontSize + 0.15).toFixed(2)}rem`);
+      const disableDec = safeIdx === 0;
+      const disableInc = safeIdx === FONT_SIZES.length - 1;
+      fontDecBtn.disabled = disableDec;
+      fontIncBtn.disabled = disableInc;
+      chotiFontDecBtn.disabled = disableDec;
+      chotiFontIncBtn.disabled = disableInc;
+      save();
+      if (activeMode === "das") {
+        measureVerseOverflow();
+        syncVerse();
+      }
+    }
+
+    const decFont = () => {
+      const idx = FONT_SIZES.indexOf(state.fontSize);
+      if (idx > 0) applyFontSize(FONT_SIZES[idx - 1]);
+    };
+    const incFont = () => {
+      const idx = FONT_SIZES.indexOf(state.fontSize);
+      if (idx >= 0 && idx < FONT_SIZES.length - 1) applyFontSize(FONT_SIZES[idx + 1]);
+    };
+
+    fontDecBtn.onclick = decFont;
+    fontIncBtn.onclick = incFont;
+    chotiFontDecBtn.onclick = decFont;
+    chotiFontIncBtn.onclick = incFont;
+
+    /* Overall progress bar (Das Surat only) */
     const overallBarWrap = document.getElementById("overallBarWrap");
     const segEls = [];
     const segFillEls = [];
@@ -255,7 +502,9 @@
         const isDone = state.done.includes(i);
         const pos = isDone
           ? dur
-          : (i === state.idx && audio.src && isFinite(audio.currentTime) ? audio.currentTime : (Number(state.positions[i]) || 0));
+          : (activeMode === "das" && i === state.idx && audio.src && isFinite(audio.currentTime)
+            ? audio.currentTime
+            : (Number(state.positions[i]) || 0));
         const clampedPos = Math.min(dur, Math.max(0, pos));
         listenedDuration += clampedPos;
         const segPct = (clampedPos / dur) * 100;
@@ -278,9 +527,9 @@
         const isDone = state.done.includes(i);
         if (i === state.idx) li.classList.add("active");
         if (isDone) li.classList.add("done");
-        const isPlaying = !audio.paused || shouldAutoplay;
+        const isPlaying = activeMode === "das" && (!audio.paused || shouldAutoplay);
         const statusText = i === state.idx
-          ? (isPlaying ? "Playing" : (isDone ? "Done" : ((audio.currentTime > 0 || state.positions[i] > 0) ? "Paused" : "Ready")))
+          ? (isPlaying ? "Playing" : (isDone ? "Done" : ((activeMode === "das" && audio.currentTime > 0) || state.positions[i] > 0 ? "Paused" : "Ready")))
           : (isDone ? "Done" : "Pending");
         const mark = t.special ? `<span class="special-mark" aria-hidden="true">✦</span>` : "";
         li.innerHTML = `<span class="track-label">${t.label}${mark}</span><span class="status">${statusText}</span>`;
@@ -290,7 +539,27 @@
       updateOverallBar();
     }
 
+    function renderChotiList() {
+      chotiListEl.innerHTML = "";
+      chotiTracks.forEach((t, i) => {
+        const li = document.createElement("li");
+        li.setAttribute("role", "button");
+        li.setAttribute("tabindex", "0");
+        li.innerHTML = `<span class="choti-row-title">${i + 1}. ${t.name}</span><span class="choti-row-meta">Surah ${t.surah} · ${t.verses} verses</span>`;
+        const open = () => openChotiSurah(i, true);
+        li.onclick = open;
+        li.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            open();
+          }
+        });
+        chotiListEl.appendChild(li);
+      });
+    }
+
     function handleTrackClick(i) {
+      if (activeMode !== "das") return;
       if (i === state.idx && audio.src) {
         if (audio.paused && !shouldAutoplay) {
           shouldAutoplay = true;
@@ -309,121 +578,7 @@
       loadTrack(i, true);
     }
 
-    const verseBadge = document.getElementById("verseBadge");
-    const verseViewport = document.getElementById("verseViewport");
-    const verseText = document.getElementById("verseText");
-    const surahCache = new Map();
-    const BASMALAH_TEXT = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ";
-    let verseFetchSeq = 0;
-    let activeVerseSurah = null;
-    let activeAyahIdx = -1;
-    let verseOverflowPx = 0;
-    let verseRafId = null;
-
-    function setVerseStatus(badge, message) {
-      activeAyahIdx = -1;
-      verseOverflowPx = 0;
-      verseViewport.classList.remove("overflowing");
-      verseBadge.textContent = badge;
-      verseBadge.classList.add("muted");
-      verseText.className = "verse-text status-msg";
-      verseText.style.transform = "translate3d(0, 0, 0)";
-      verseText.textContent = message;
-    }
-
-    function measureVerseOverflow() {
-      if (verseText.classList.contains("status-msg")) {
-        verseOverflowPx = 0;
-        verseViewport.classList.remove("overflowing");
-        return;
-      }
-      verseViewport.classList.remove("overflowing");
-      const rawOverflow = verseText.scrollWidth - verseViewport.clientWidth;
-      if (rawOverflow > 2) {
-        verseViewport.classList.add("overflowing");
-        verseOverflowPx = Math.max(0, verseText.scrollWidth - verseViewport.clientWidth);
-      } else {
-        verseOverflowPx = 0;
-        verseText.style.transform = "translate3d(0, 0, 0)";
-      }
-    }
-
-    function findAyahIndex(entries, timeMs) {
-      if (!entries || !entries.length) return -1;
-      if (timeMs < entries[0].startMs) return 0;
-      let lo = 0;
-      let hi = entries.length - 1;
-      let ans = 0;
-      while (lo <= hi) {
-        const mid = (lo + hi) >> 1;
-        if (entries[mid].startMs <= timeMs) {
-          ans = mid;
-          lo = mid + 1;
-        } else {
-          hi = mid - 1;
-        }
-      }
-      return ans;
-    }
-
-    function applyVerseScroll(entry, timeMs) {
-      if (verseOverflowPx <= 0) {
-        verseText.style.transform = "translate3d(0, 0, 0)";
-        return;
-      }
-      const span = Math.max(1, entry.endMs - entry.startMs);
-      const rawP = Math.max(0, Math.min(1, (timeMs - entry.startMs) / span));
-      const hold = 0.08;
-      const p = rawP <= hold ? 0 : (rawP >= 1 - hold ? 1 : (rawP - hold) / (1 - 2 * hold));
-      verseText.style.transform = `translate3d(${(verseOverflowPx * p).toFixed(2)}px, 0, 0)`;
-    }
-
-    function syncVerse(overrideTimeMs = null) {
-      const surah = tracks[state.idx]?.surah;
-      const entries = surahCache.get(surah);
-      if (!entries || !entries.length) return;
-      const timeMs = overrideTimeMs !== null
-        ? overrideTimeMs
-        : ((audio.src && isFinite(audio.currentTime) ? audio.currentTime : (Number(state.positions[state.idx]) || 0)) * 1000);
-      const idx = findAyahIndex(entries, timeMs);
-      if (idx < 0) return;
-      const entry = entries[idx];
-      if (surah !== activeVerseSurah || idx !== activeAyahIdx) {
-        activeVerseSurah = surah;
-        activeAyahIdx = idx;
-        verseBadge.textContent = entry.key;
-        verseBadge.classList.remove("muted");
-        verseText.className = "verse-text";
-        verseText.textContent = entry.text;
-        void verseText.offsetWidth;
-        verseText.classList.add("fade-in");
-        measureVerseOverflow();
-      }
-      applyVerseScroll(entry, timeMs);
-    }
-
-    function stopVerseLoop() {
-      if (verseRafId !== null) {
-        cancelAnimationFrame(verseRafId);
-        verseRafId = null;
-      }
-    }
-
-    function startVerseLoop() {
-      stopVerseLoop();
-      const tick = () => {
-        if (!isSeeking) syncVerse();
-        if (!audio.paused && !audio.ended) {
-          verseRafId = requestAnimationFrame(tick);
-        } else {
-          verseRafId = null;
-        }
-      };
-      verseRafId = requestAnimationFrame(tick);
-    }
-
-    const surahFetchInFlight = new Set();
-
+    /* Shared verse data fetcher */
     async function fetchSurahEntries(surah) {
       if (surahCache.has(surah)) return surahCache.get(surah);
       const [timingRes, textRes] = await Promise.all([
@@ -463,7 +618,92 @@
       return merged;
     }
 
+    function findAyahIndex(entries, timeMs) {
+      if (!entries || !entries.length) return -1;
+      if (timeMs < entries[0].startMs) return 0;
+      let lo = 0;
+      let hi = entries.length - 1;
+      let ans = 0;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (entries[mid].startMs <= timeMs) {
+          ans = mid;
+          lo = mid + 1;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      return ans;
+    }
+
+    /* Das Surat single-line verse strip */
+    function setVerseStatus(badge, message) {
+      activeAyahIdx = -1;
+      verseOverflowPx = 0;
+      verseViewport.classList.remove("overflowing");
+      verseBadge.textContent = badge;
+      verseBadge.classList.add("muted");
+      verseText.className = "verse-text status-msg";
+      verseText.style.transform = "translate3d(0, 0, 0)";
+      verseText.textContent = message;
+    }
+
+    function measureVerseOverflow() {
+      if (verseText.classList.contains("status-msg")) {
+        verseOverflowPx = 0;
+        verseViewport.classList.remove("overflowing");
+        return;
+      }
+      verseViewport.classList.remove("overflowing");
+      const rawOverflow = verseText.scrollWidth - verseViewport.clientWidth;
+      if (rawOverflow > 2) {
+        verseViewport.classList.add("overflowing");
+        verseOverflowPx = Math.max(0, verseText.scrollWidth - verseViewport.clientWidth);
+      } else {
+        verseOverflowPx = 0;
+        verseText.style.transform = "translate3d(0, 0, 0)";
+      }
+    }
+
+    function applyVerseScroll(entry, timeMs) {
+      if (verseOverflowPx <= 0) {
+        verseText.style.transform = "translate3d(0, 0, 0)";
+        return;
+      }
+      const span = Math.max(1, entry.endMs - entry.startMs);
+      const rawP = Math.max(0, Math.min(1, (timeMs - entry.startMs) / span));
+      const hold = 0.08;
+      const p = rawP <= hold ? 0 : (rawP >= 1 - hold ? 1 : (rawP - hold) / (1 - 2 * hold));
+      verseText.style.transform = `translate3d(${(verseOverflowPx * p).toFixed(2)}px, 0, 0)`;
+    }
+
+    function syncVerse(overrideTimeMs = null) {
+      if (activeMode !== "das") return;
+      const surah = tracks[state.idx]?.surah;
+      const entries = surahCache.get(surah);
+      if (!entries || !entries.length) return;
+      const timeMs = overrideTimeMs !== null
+        ? overrideTimeMs
+        : ((audio.src && isFinite(audio.currentTime) ? audio.currentTime : (Number(state.positions[state.idx]) || 0)) * 1000);
+      const idx = findAyahIndex(entries, timeMs);
+      if (idx < 0) return;
+      const entry = entries[idx];
+      if (surah !== activeVerseSurah || idx !== activeAyahIdx) {
+        activeVerseSurah = surah;
+        activeAyahIdx = idx;
+        verseBadge.textContent = entry.key;
+        verseBadge.classList.remove("muted");
+        verseText.className = "verse-text";
+        verseText.textContent = entry.text;
+        void verseText.offsetWidth;
+        verseText.classList.add("fade-in");
+        measureVerseOverflow();
+      }
+      applyVerseScroll(entry, timeMs);
+    }
+
     function prefetchNextSurahData() {
+      if (activeMode !== "das") return;
       const nextIdx = state.idx + 1 < tracks.length ? state.idx + 1 : 0;
       const nextSurah = tracks[nextIdx]?.surah;
       if (!nextSurah || surahCache.has(nextSurah) || surahFetchInFlight.has(nextSurah)) return;
@@ -484,40 +724,244 @@
       setVerseStatus(`${surah}:—`, "Loading verses…");
       try {
         await fetchSurahEntries(surah);
-        if (seq !== verseFetchSeq || tracks[state.idx]?.surah !== surah) return;
+        if (activeMode !== "das" || seq !== verseFetchSeq || tracks[state.idx]?.surah !== surah) return;
         activeVerseSurah = null;
         activeAyahIdx = -1;
         const curSec = audio.src && isFinite(audio.currentTime) && audio.currentTime > 0 ? audio.currentTime : initialPosSec;
         syncVerse(curSec * 1000);
         if (!audio.paused) startVerseLoop();
       } catch {
-        if (seq !== verseFetchSeq || tracks[state.idx]?.surah !== surah) return;
+        if (activeMode !== "das" || seq !== verseFetchSeq || tracks[state.idx]?.surah !== surah) return;
         setVerseStatus(`${surah}:—`, "Verse text unavailable offline");
       }
     }
 
+    /* Choti Surat full script & repeat controls */
+    function updateRepeatUi() {
+      chotiRepeatBtns.forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.repeat === chotiRepeatMode);
+        btn.setAttribute("aria-pressed", String(btn.dataset.repeat === chotiRepeatMode));
+      });
+      chotiAyahEls.forEach((el, i) => {
+        el.classList.toggle("loop-locked", chotiRepeatMode === "ayah" && i === chotiLoopAyahIdx);
+      });
+      if (chotiRepeatMode === "ayah" && chotiSubView === "player") {
+        const entries = surahCache.get(chotiTracks[chotiIdx]?.surah);
+        const entry = entries && chotiLoopAyahIdx >= 0 ? entries[chotiLoopAyahIdx] : null;
+        chotiRepeatHint.textContent = entry ? `Looping ${entry.key}` : "Tap a verse to loop";
+        chotiRepeatHint.hidden = false;
+      } else {
+        chotiRepeatHint.hidden = true;
+      }
+    }
+
+    function setChotiRepeatMode(mode) {
+      if (!REPEAT_MODES.includes(mode)) return;
+      chotiRepeatMode = mode;
+      if (mode === "ayah") {
+        const entries = surahCache.get(chotiTracks[chotiIdx]?.surah);
+        if (entries && entries.length) {
+          chotiLoopAyahIdx = chotiActiveAyahIdx >= 0 ? chotiActiveAyahIdx : 0;
+        } else {
+          chotiLoopAyahIdx = 0;
+        }
+      } else {
+        chotiLoopAyahIdx = -1;
+      }
+      saveChotiPrefs();
+      updateRepeatUi();
+    }
+
+    chotiRepeatBtns.forEach(btn => {
+      btn.onclick = () => setChotiRepeatMode(btn.dataset.repeat);
+    });
+
+    function jumpToChotiAyah(idx) {
+      const surah = chotiTracks[chotiIdx]?.surah;
+      const entries = surahCache.get(surah);
+      if (!entries || idx < 0 || idx >= entries.length) return;
+      const entry = entries[idx];
+      const targetSec = Math.max(0, entry.startMs / 1000);
+      if (chotiRepeatMode === "ayah") {
+        chotiLoopAyahIdx = idx;
+      }
+      if (isFinite(audio.duration) && audio.duration > 0) {
+        audio.currentTime = Math.min(audio.duration, targetSec);
+      } else {
+        pendingSeek = targetSec;
+      }
+      const dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (chotiTracks[chotiIdx]?.duration || 0);
+      updateTrackTimeUi(targetSec, dur);
+      if (dur > 0) setSeekUi((targetSec / dur) * 100);
+      syncChotiScript(entry.startMs, true);
+      updateRepeatUi();
+      shouldAutoplay = true;
+      updatePlayUi();
+      attemptPlay();
+    }
+
+    function renderChotiScript(surah, entries) {
+      chotiScriptEl.innerHTML = "";
+      chotiAyahEls = [];
+      chotiActiveSurah = surah;
+      chotiActiveAyahIdx = -1;
+      entries.forEach((entry, idx) => {
+        const div = document.createElement("div");
+        div.className = "choti-ayah" + (entry.ayah === 0 ? " bismillah" : "");
+        div.setAttribute("role", "button");
+        div.setAttribute("tabindex", "0");
+        div.setAttribute("aria-label", entry.ayah === 0 ? "Jump to Bismillah" : `Jump to ayah ${entry.ayah}`);
+        if (entry.ayah === 0) {
+          div.textContent = entry.text;
+        } else {
+          div.textContent = entry.text + " ";
+          const num = document.createElement("span");
+          num.className = "ayah-num";
+          num.textContent = `﴿${toArabicDigits(entry.ayah)}﴾`;
+          div.appendChild(num);
+        }
+        div.onclick = () => jumpToChotiAyah(idx);
+        div.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            jumpToChotiAyah(idx);
+          }
+        });
+        chotiScriptEl.appendChild(div);
+        chotiAyahEls.push(div);
+      });
+      if (chotiRepeatMode === "ayah") {
+        chotiLoopAyahIdx = Math.max(0, Math.min(entries.length - 1, chotiLoopAyahIdx >= 0 ? chotiLoopAyahIdx : 0));
+      }
+      updateRepeatUi();
+    }
+
+    function syncChotiScript(overrideTimeMs = null, skipScroll = false) {
+      if (activeMode !== "choti" || chotiSubView !== "player") return;
+      const surah = chotiTracks[chotiIdx]?.surah;
+      const entries = surahCache.get(surah);
+      if (!entries || !entries.length || !chotiAyahEls.length) return;
+      const timeMs = overrideTimeMs !== null
+        ? overrideTimeMs
+        : ((audio.src && isFinite(audio.currentTime) ? audio.currentTime : 0) * 1000);
+      const idx = findAyahIndex(entries, timeMs);
+      if (idx < 0) return;
+      if (surah !== chotiActiveSurah || idx !== chotiActiveAyahIdx) {
+        if (chotiActiveAyahIdx >= 0 && chotiAyahEls[chotiActiveAyahIdx]) {
+          chotiAyahEls[chotiActiveAyahIdx].classList.remove("active");
+        }
+        chotiActiveSurah = surah;
+        chotiActiveAyahIdx = idx;
+        const activeEl = chotiAyahEls[idx];
+        if (activeEl) {
+          activeEl.classList.add("active");
+          if (!skipScroll && !isSeeking) {
+            activeEl.scrollIntoView({
+              block: "nearest",
+              behavior: prefersReducedMotion ? "auto" : "smooth"
+            });
+          }
+        }
+        if (chotiRepeatMode === "ayah" && chotiLoopAyahIdx < 0) {
+          chotiLoopAyahIdx = idx;
+          updateRepeatUi();
+        }
+      }
+    }
+
+    async function ensureChotiSurahData(surah) {
+      const seq = ++chotiFetchSeq;
+      if (surahCache.has(surah)) {
+        renderChotiScript(surah, surahCache.get(surah));
+        const curMs = audio.src && isFinite(audio.currentTime) ? audio.currentTime * 1000 : 0;
+        syncChotiScript(curMs, true);
+        return;
+      }
+      chotiAyahEls = [];
+      chotiActiveSurah = null;
+      chotiActiveAyahIdx = -1;
+      chotiScriptEl.innerHTML = `<div class="choti-script-status">Loading verses…</div>`;
+      updateRepeatUi();
+      try {
+        const entries = await fetchSurahEntries(surah);
+        if (activeMode !== "choti" || chotiSubView !== "player" || seq !== chotiFetchSeq || chotiTracks[chotiIdx]?.surah !== surah) return;
+        renderChotiScript(surah, entries);
+        const curMs = audio.src && isFinite(audio.currentTime) ? audio.currentTime * 1000 : 0;
+        syncChotiScript(curMs, true);
+      } catch {
+        if (activeMode !== "choti" || chotiSubView !== "player" || seq !== chotiFetchSeq || chotiTracks[chotiIdx]?.surah !== surah) return;
+        chotiScriptEl.innerHTML = `<div class="choti-script-status">Verse text unavailable offline</div>`;
+      }
+    }
+
+    function stopVerseLoop() {
+      if (verseRafId !== null) {
+        cancelAnimationFrame(verseRafId);
+        verseRafId = null;
+      }
+    }
+
+    function startVerseLoop() {
+      stopVerseLoop();
+      const tick = () => {
+        if (!isSeeking) {
+          if (activeMode === "choti" && chotiSubView === "player") {
+            const entries = surahCache.get(chotiTracks[chotiIdx]?.surah);
+            if (chotiRepeatMode === "ayah" && !audio.paused && entries && chotiLoopAyahIdx >= 0 && chotiLoopAyahIdx < entries.length) {
+              const entry = entries[chotiLoopAyahIdx];
+              const curMs = audio.currentTime * 1000;
+              const loopEndMs = Math.max(entry.startMs + 250, entry.endMs - 60);
+              if (curMs >= loopEndMs) {
+                audio.currentTime = Math.max(0, entry.startMs / 1000);
+                syncChotiScript(entry.startMs, true);
+              } else {
+                syncChotiScript();
+              }
+            } else {
+              syncChotiScript();
+            }
+          } else if (activeMode === "das") {
+            syncVerse();
+          }
+        }
+        if (!audio.paused && !audio.ended) {
+          verseRafId = requestAnimationFrame(tick);
+        } else {
+          verseRafId = null;
+        }
+      };
+      verseRafId = requestAnimationFrame(tick);
+    }
+
     if (typeof ResizeObserver !== "undefined") {
       new ResizeObserver(() => {
-        measureVerseOverflow();
-        syncVerse();
+        if (activeMode === "das") {
+          measureVerseOverflow();
+          syncVerse();
+        }
       }).observe(verseViewport);
     } else {
       window.addEventListener("resize", () => {
-        measureVerseOverflow();
-        syncVerse();
+        if (activeMode === "das") {
+          measureVerseOverflow();
+          syncVerse();
+        }
       });
     }
 
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
-        measureVerseOverflow();
-        syncVerse();
+        if (activeMode === "das") {
+          measureVerseOverflow();
+          syncVerse();
+        }
       });
     }
 
     function updateMediaPositionState() {
       if (!("mediaSession" in navigator) || typeof navigator.mediaSession.setPositionState !== "function") return;
-      const dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (tracks[state.idx]?.duration || 0);
+      const track = getActiveTrack();
+      const dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (track?.duration || 0);
       const pos = isFinite(audio.currentTime) ? Math.min(dur, Math.max(0, audio.currentTime)) : 0;
       if (dur > 0) {
         try {
@@ -532,12 +976,12 @@
 
     function updateMediaSession() {
       if (!("mediaSession" in navigator)) return;
-      const track = tracks[state.idx];
+      const track = getActiveTrack();
       if (track && typeof MediaMetadata !== "undefined") {
         navigator.mediaSession.metadata = new MediaMetadata({
-          title: track.label,
+          title: activeMode === "choti" ? `${track.name} (Surah ${track.surah})` : track.label,
           artist: "Saad Al-Ghamdi",
-          album: "Das Surat"
+          album: activeMode === "choti" ? "Choti Surat" : "Das Surat"
         });
       }
       navigator.mediaSession.playbackState = audio.paused && !shouldAutoplay ? "paused" : "playing";
@@ -545,7 +989,7 @@
     }
 
     function loadTrack(i, autoplay = false, forceReload = false) {
-      if (!forceReload && audio.src && state.idx !== i && !audio.ended && isFinite(audio.currentTime)) {
+      if (activeMode === "das" && !forceReload && audio.src && state.idx !== i && !audio.ended && isFinite(audio.currentTime)) {
         state.positions[state.idx] = audio.currentTime;
       }
       stopVerseLoop();
@@ -570,70 +1014,182 @@
       if (autoplay) attemptPlay();
     }
 
-    playPauseBtn.onclick = () => {
+    function openChotiSurah(i, autoplay = true) {
+      stopVerseLoop();
+      chotiIdx = i;
+      chotiSubView = "player";
+      chotiLoopAyahIdx = chotiRepeatMode === "ayah" ? 0 : -1;
+      chotiActiveAyahIdx = -1;
+      pendingSeek = null;
+      const track = chotiTracks[i];
+      chotiSurahTitle.textContent = track.name;
+      chotiSurahMeta.textContent = `Surah ${track.surah} · ${track.verses} verses`;
+      chotiListView.hidden = true;
+      chotiPlayerView.hidden = false;
+      shouldAutoplay = Boolean(autoplay);
+      isLoadingTrack = Boolean(autoplay);
+      audio.src = track.file;
+      audio.defaultPlaybackRate = state.speed;
+      audio.playbackRate = state.speed;
+      audio.load();
+      updateTrackTimeUi(0, track.duration);
+      setSeekUi(0);
+      updatePlayUi();
+      updateRepeatUi();
+      updateMediaSession();
+      ensureChotiSurahData(track.surah);
+      if (autoplay) attemptPlay();
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
+    }
+
+    function showChotiList() {
+      stopVerseLoop();
+      shouldAutoplay = false;
+      isLoadingTrack = false;
+      chotiLoopAyahIdx = -1;
+      audio.pause();
+      chotiSubView = "list";
+      chotiPlayerView.hidden = true;
+      chotiListView.hidden = false;
+      updatePlayUi();
+    }
+
+    function switchMode(mode) {
+      if (mode === activeMode) return;
+      stopVerseLoop();
+      if (activeMode === "das" && audio.src && !audio.ended && isFinite(audio.currentTime)) {
+        state.positions[state.idx] = audio.currentTime;
+        save();
+      }
+      shouldAutoplay = false;
+      isLoadingTrack = false;
+      audio.pause();
+      activeMode = mode;
+
+      const isDas = mode === "das";
+      modeDasBtn.classList.toggle("active", isDas);
+      modeDasBtn.setAttribute("aria-selected", String(isDas));
+      modeChotiBtn.classList.toggle("active", !isDas);
+      modeChotiBtn.setAttribute("aria-selected", String(!isDas));
+      dasView.hidden = !isDas;
+      chotiView.hidden = isDas;
+      document.title = isDas ? "Das Surat — Saad Al-Ghamdi" : "Choti Surat — Saad Al-Ghamdi";
+
+      if (isDas) {
+        loadTrack(state.idx || 0, false, true);
+      } else {
+        chotiSubView = "list";
+        chotiLoopAyahIdx = -1;
+        chotiPlayerView.hidden = true;
+        chotiListView.hidden = false;
+        renderChotiList();
+        updatePlayUi();
+        updateRepeatUi();
+      }
+    }
+
+    modeDasBtn.onclick = () => switchMode("das");
+    modeChotiBtn.onclick = () => switchMode("choti");
+    chotiBackBtn.onclick = showChotiList;
+
+    function togglePlayPause() {
       if (!audio.src) {
-        loadTrack(state.idx || 0, true, true);
+        if (activeMode === "choti") {
+          openChotiSurah(chotiIdx || 0, true);
+        } else {
+          loadTrack(state.idx || 0, true, true);
+        }
         return;
       }
       if (audio.paused && !shouldAutoplay) {
         shouldAutoplay = true;
         updatePlayUi();
-        renderList();
+        if (activeMode === "das") renderList();
         attemptPlay();
       } else {
         shouldAutoplay = false;
         isLoadingTrack = false;
         audio.pause();
         updatePlayUi();
-        renderList();
+        if (activeMode === "das") renderList();
       }
-    };
+    }
 
-    seekBar.addEventListener("input", () => {
-      isSeeking = true;
-      const pct = Number(seekBar.value) || 0;
-      setSeekUi(pct);
-      const dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (tracks[state.idx]?.duration || 0);
-      if (dur > 0) {
-        const target = (pct / 100) * dur;
-        updateTrackTimeUi(target, dur);
-        syncVerse(target * 1000);
-      }
-    });
+    playPauseBtn.onclick = togglePlayPause;
+    chotiPlayPauseBtn.onclick = togglePlayPause;
 
-    seekBar.addEventListener("change", () => {
-      const dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (tracks[state.idx]?.duration || 0);
-      if (dur > 0) {
-        const target = (Number(seekBar.value) / 100) * dur;
-        if (isFinite(audio.duration) && audio.duration > 0) {
-          audio.currentTime = target;
-        } else {
-          pendingSeek = target;
+    function attachSeekHandlers(barEl) {
+      barEl.addEventListener("input", () => {
+        isSeeking = true;
+        const pct = Number(barEl.value) || 0;
+        setSeekUi(pct);
+        const activeTrack = getActiveTrack();
+        const dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (activeTrack?.duration || 0);
+        if (dur > 0) {
+          const target = (pct / 100) * dur;
+          updateTrackTimeUi(target, dur);
+          if (activeMode === "choti") {
+            syncChotiScript(target * 1000, true);
+          } else {
+            syncVerse(target * 1000);
+          }
         }
-        state.positions[state.idx] = target;
-        save();
-        updateTrackTimeUi(target, dur);
-        updateOverallBar();
-        syncVerse(target * 1000);
-      }
-      isSeeking = false;
-    });
+      });
+
+      barEl.addEventListener("change", () => {
+        const activeTrack = getActiveTrack();
+        const dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (activeTrack?.duration || 0);
+        if (dur > 0) {
+          const target = (Number(barEl.value) / 100) * dur;
+          if (isFinite(audio.duration) && audio.duration > 0) {
+            audio.currentTime = target;
+          } else {
+            pendingSeek = target;
+          }
+          updateTrackTimeUi(target, dur);
+          if (activeMode === "das") {
+            state.positions[state.idx] = target;
+            save();
+            updateOverallBar();
+            syncVerse(target * 1000);
+          } else {
+            syncChotiScript(target * 1000, true);
+            if (chotiRepeatMode === "ayah") {
+              const entries = surahCache.get(chotiTracks[chotiIdx]?.surah);
+              if (entries && entries.length) {
+                chotiLoopAyahIdx = findAyahIndex(entries, target * 1000);
+                updateRepeatUi();
+              }
+            }
+          }
+        }
+        isSeeking = false;
+      });
+    }
+
+    attachSeekHandlers(seekBar);
+    attachSeekHandlers(chotiSeekBar);
 
     audio.addEventListener("loadedmetadata", () => {
       audio.defaultPlaybackRate = state.speed;
       audio.playbackRate = state.speed;
-      if (isFinite(audio.duration) && audio.duration > 0) {
-        tracks[state.idx].duration = audio.duration;
+      const activeTrack = getActiveTrack();
+      if (activeTrack && isFinite(audio.duration) && audio.duration > 0) {
+        activeTrack.duration = audio.duration;
       }
-      if (pendingSeek !== null && pendingSeek > 0 && isFinite(audio.duration) && pendingSeek < audio.duration - 2) {
+      if (pendingSeek !== null && pendingSeek > 0 && isFinite(audio.duration) && pendingSeek < audio.duration - (activeMode === "das" ? 2 : 0.25)) {
         audio.currentTime = pendingSeek;
       }
       pendingSeek = null;
       const pct = isFinite(audio.duration) && audio.duration > 0 ? (audio.currentTime / audio.duration) * 100 : 0;
       setSeekUi(pct);
       updateTrackTimeUi(audio.currentTime, audio.duration);
-      updateOverallBar();
-      syncVerse(audio.currentTime * 1000);
+      if (activeMode === "das") {
+        updateOverallBar();
+        syncVerse(audio.currentTime * 1000);
+      } else {
+        syncChotiScript(audio.currentTime * 1000, true);
+      }
       updateMediaPositionState();
       if (shouldAutoplay && audio.paused && !audio.ended) {
         attemptPlay();
@@ -650,7 +1206,7 @@
     audio.addEventListener("play", () => {
       audio.playbackRate = state.speed;
       updatePlayUi();
-      renderList();
+      if (activeMode === "das") renderList();
       updateMediaSession();
       startVerseLoop();
     });
@@ -659,7 +1215,7 @@
       isLoadingTrack = false;
       audio.playbackRate = state.speed;
       updatePlayUi();
-      renderList();
+      if (activeMode === "das") renderList();
       updateMediaSession();
       startVerseLoop();
     });
@@ -669,13 +1225,15 @@
       if (!isLoadingTrack && !audio.ended) {
         shouldAutoplay = false;
       }
-      if (!audio.ended && isFinite(audio.currentTime)) {
+      if (activeMode === "das" && !audio.ended && isFinite(audio.currentTime)) {
         state.positions[state.idx] = audio.currentTime;
         save();
         syncVerse(audio.currentTime * 1000);
+      } else if (activeMode === "choti" && !audio.ended && isFinite(audio.currentTime)) {
+        syncChotiScript(audio.currentTime * 1000, true);
       }
       updatePlayUi();
-      renderList();
+      if (activeMode === "das") renderList();
       updateMediaSession();
     });
 
@@ -706,27 +1264,64 @@
     };
 
     audio.addEventListener("timeupdate", () => {
-      const dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (tracks[state.idx]?.duration || 0);
+      const activeTrack = getActiveTrack();
+      const dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (activeTrack?.duration || 0);
       if (!isSeeking) {
         updateTrackTimeUi(audio.currentTime, dur);
         if (dur > 0) {
           setSeekUi((audio.currentTime / dur) * 100);
         }
       }
-      if (dur > 0 && dur - audio.currentTime <= 20) {
-        prefetchNextSurahData();
-      }
-      const sec = Math.floor(audio.currentTime);
-      if (!audio.ended && sec !== lastSavedSec) {
-        lastSavedSec = sec;
-        state.positions[state.idx] = audio.currentTime;
-        save();
-        updateOverallBar();
+      if (activeMode === "das") {
+        if (dur > 0 && dur - audio.currentTime <= 20) {
+          prefetchNextSurahData();
+        }
+        const sec = Math.floor(audio.currentTime);
+        if (!audio.ended && sec !== lastSavedSec) {
+          lastSavedSec = sec;
+          state.positions[state.idx] = audio.currentTime;
+          save();
+          updateOverallBar();
+        }
       }
     });
 
     audio.addEventListener("ended", () => {
       stopVerseLoop();
+      if (activeMode === "choti") {
+        if (chotiRepeatMode === "surah") {
+          audio.currentTime = 0;
+          setSeekUi(0);
+          updateTrackTimeUi(0, audio.duration);
+          syncChotiScript(0, true);
+          shouldAutoplay = true;
+          updatePlayUi();
+          attemptPlay();
+          return;
+        }
+        if (chotiRepeatMode === "ayah") {
+          const entries = surahCache.get(chotiTracks[chotiIdx]?.surah);
+          if (entries && chotiLoopAyahIdx >= 0 && chotiLoopAyahIdx < entries.length) {
+            const startMs = entries[chotiLoopAyahIdx].startMs;
+            audio.currentTime = Math.max(0, startMs / 1000);
+            syncChotiScript(startMs, true);
+            shouldAutoplay = true;
+            updatePlayUi();
+            attemptPlay();
+            return;
+          }
+        }
+        shouldAutoplay = false;
+        isLoadingTrack = false;
+        audio.currentTime = 0;
+        setSeekUi(0);
+        updateTrackTimeUi(0, audio.duration);
+        syncChotiScript(0, true);
+        updatePlayUi();
+        updateMediaSession();
+        return;
+      }
+
       if (!state.done.includes(state.idx)) state.done.push(state.idx);
       delete state.positions[state.idx];
       save();
@@ -755,7 +1350,8 @@
       bindAction("play", () => {
         shouldAutoplay = true;
         if (!audio.src) {
-          loadTrack(state.idx || 0, true, true);
+          if (activeMode === "choti") openChotiSurah(chotiIdx || 0, true);
+          else loadTrack(state.idx || 0, true, true);
         } else {
           attemptPlay();
         }
@@ -766,53 +1362,41 @@
         audio.pause();
       });
       bindAction("previoustrack", () => {
-        const prev = state.idx > 0 ? state.idx - 1 : tracks.length - 1;
-        loadTrack(prev, true);
+        if (activeMode === "choti") {
+          const prev = chotiIdx > 0 ? chotiIdx - 1 : chotiTracks.length - 1;
+          openChotiSurah(prev, true);
+        } else {
+          const prev = state.idx > 0 ? state.idx - 1 : tracks.length - 1;
+          loadTrack(prev, true);
+        }
       });
       bindAction("nexttrack", () => {
-        const next = state.idx + 1 < tracks.length ? state.idx + 1 : 0;
-        loadTrack(next, true);
+        if (activeMode === "choti") {
+          const next = chotiIdx + 1 < chotiTracks.length ? chotiIdx + 1 : 0;
+          openChotiSurah(next, true);
+        } else {
+          const next = state.idx + 1 < tracks.length ? state.idx + 1 : 0;
+          loadTrack(next, true);
+        }
       });
       bindAction("seekto", (details) => {
         if (details && isFinite(details.seekTime) && isFinite(audio.duration) && audio.duration > 0) {
           const target = Math.max(0, Math.min(audio.duration, details.seekTime));
           audio.currentTime = target;
-          state.positions[state.idx] = target;
-          save();
           updateTrackTimeUi(target, audio.duration);
           setSeekUi((target / audio.duration) * 100);
-          updateOverallBar();
-          syncVerse(target * 1000);
+          if (activeMode === "das") {
+            state.positions[state.idx] = target;
+            save();
+            updateOverallBar();
+            syncVerse(target * 1000);
+          } else {
+            syncChotiScript(target * 1000, true);
+          }
           updateMediaPositionState();
         }
       });
     }
-
-    const verseStrip = document.getElementById("verseStrip");
-    const fontDecBtn = document.getElementById("fontDecBtn");
-    const fontIncBtn = document.getElementById("fontIncBtn");
-
-    function applyFontSize(size) {
-      const idx = FONT_SIZES.indexOf(size);
-      const safeIdx = idx === -1 ? 1 : idx;
-      state.fontSize = FONT_SIZES[safeIdx];
-      verseStrip.style.setProperty("--verse-font-size", `${state.fontSize}rem`);
-      fontDecBtn.disabled = safeIdx === 0;
-      fontIncBtn.disabled = safeIdx === FONT_SIZES.length - 1;
-      save();
-      measureVerseOverflow();
-      syncVerse();
-    }
-
-    fontDecBtn.onclick = () => {
-      const idx = FONT_SIZES.indexOf(state.fontSize);
-      if (idx > 0) applyFontSize(FONT_SIZES[idx - 1]);
-    };
-
-    fontIncBtn.onclick = () => {
-      const idx = FONT_SIZES.indexOf(state.fontSize);
-      if (idx >= 0 && idx < FONT_SIZES.length - 1) applyFontSize(FONT_SIZES[idx + 1]);
-    };
 
     verseStrip.onclick = () => playPauseBtn.onclick();
     verseStrip.addEventListener("keydown", (e) => {
@@ -826,6 +1410,8 @@
     applyFontSize(state.fontSize);
     renderSpeeds();
     renderList();
+    renderChotiList();
+    updateRepeatUi();
     loadTrack(state.idx || 0, false, true);
   </script>
 </body>
