@@ -17,13 +17,8 @@
     .bar-seg { position: relative; height: 100%; background: #2d2d2d; cursor: pointer; overflow: hidden; transition: background 0.15s; }
     .bar-seg:hover { background: #3f3f3f; }
     .bar-seg.active { background: #383838; }
-    .bar-seg.special { background: #3d3118; }
-    .bar-seg.special:hover { background: #524120; }
-    .bar-seg.special.active { background: #4a3b1d; }
     .bar-seg-fill { height: 100%; width: 0%; background: #22c55e; transition: width 0.2s; }
     .bar-seg.active .bar-seg-fill { background: #4ade80; }
-    .bar-seg.special .bar-seg-fill { background: #f59e0b; }
-    .bar-seg.special.active .bar-seg-fill { background: #fbbf24; }
     .meta { display: flex; justify-content: space-between; font-size: 0.9rem; color: #bbb; font-variant-numeric: tabular-nums; }
     .player-bar { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 8px 12px; background: #141414; border: 1px solid #2e2e2e; border-radius: 999px; }
     .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border-radius: 50%; flex-shrink: 0; }
@@ -59,13 +54,8 @@
     ul { list-style: none; padding: 0; margin: 12px 0 0; }
     li { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; margin-bottom: 6px; background: #161616; }
     li.active { border-color: #22c55e; background: #16261c; }
-    li.special { background: linear-gradient(90deg, rgba(245, 158, 11, 0.13), rgba(245, 158, 11, 0.04)); border-color: rgba(245, 158, 11, 0.45); }
-    li.special .track-label { color: #fef3c7; font-weight: 500; }
     .special-mark { color: #fbbf24; margin-left: 6px; font-size: 0.85em; }
-    li.special.active { border-color: #fbbf24; background: linear-gradient(90deg, rgba(245, 158, 11, 0.2), rgba(22, 38, 28, 0.85)); box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.22); }
     li.done .status { color: #22c55e; font-weight: 600; }
-    li.special.active .status { color: #fde68a; }
-    li.special.done .status { color: #fbbf24; }
     .status { font-size: 0.85rem; color: #999; }
     .qari-footer { margin-top: 14px; text-align: center; font-size: 0.85rem; color: #888; }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
@@ -243,7 +233,7 @@
       segFillEls.length = 0;
       tracks.forEach((t, i) => {
         const seg = document.createElement("div");
-        seg.className = "bar-seg" + (t.special ? " special" : "");
+        seg.className = "bar-seg";
         seg.style.flex = `${t.duration} 0 0`;
         seg.title = `${t.label} (${fmt(t.duration)})`;
         seg.onclick = () => handleTrackClick(i);
@@ -286,7 +276,6 @@
       tracks.forEach((t, i) => {
         const li = document.createElement("li");
         const isDone = state.done.includes(i);
-        if (t.special) li.classList.add("special");
         if (i === state.idx) li.classList.add("active");
         if (isDone) li.classList.add("done");
         const isPlaying = !audio.paused || shouldAutoplay;
