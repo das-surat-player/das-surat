@@ -678,7 +678,7 @@
           ? (isPlaying ? "Playing" : (isDone ? "Done" : ((activeMode === "das" && audio.currentTime > 0) || state.positions[i] > 0 ? "Paused" : "Ready")))
           : (isDone ? "Done" : "Pending");
         const sajdaMark = Array.isArray(t.sajdas) && t.sajdas.length
-          ? `<span class="sajda-mark" title="Includes Sajda (${t.sajdas[0].key})" aria-label="Includes Sajda at verse ${t.sajdas[0].ayah}"><span class="sajda-mark-glyph" aria-hidden="true">۩</span>Sajda ${t.sajdas[0].key}</span>`
+          ? `<span class="sajda-mark" title="Includes Sajda (${t.sajdas[0].key})" aria-label="Includes Sajda at verse ${t.sajdas[0].ayah}"><span class="sajda-mark-glyph" aria-hidden="true">۩</span>Sajda</span>`
           : "";
         const labelClass = t.bold ? "track-label bold" : "track-label";
         li.innerHTML = `<span class="${labelClass}">${t.label}${sajdaMark}</span><span class="status">${statusText}</span>`;
