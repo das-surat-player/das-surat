@@ -23,21 +23,29 @@
     .mode-tab.active { background: #16261c; border-color: rgba(34, 197, 94, 0.55); color: #a7f3d0; font-weight: 600; }
 
     /* Shared & Das Surat styles (preserved) */
-    .bar-wrap { display: flex; gap: 2px; height: 12px; background: #111; border-radius: 999px; overflow: hidden; margin: 0 0 6px; }
-    .bar-seg { position: relative; height: 100%; background: #2d2d2d; cursor: pointer; overflow: hidden; transition: background 0.15s; }
+    .bar-tracker { position: relative; padding-top: 18px; margin: 0 0 6px; }
+    .bar-wrap { display: flex; gap: 2px; height: 12px; background: #111; border-radius: 999px; overflow: visible; margin: 0; }
+    .bar-seg { position: relative; height: 100%; background: #2d2d2d; cursor: pointer; overflow: visible; transition: background 0.15s; }
+    .bar-seg:first-child { border-radius: 999px 0 0 999px; overflow: hidden; }
+    .bar-seg:last-child { border-radius: 0 999px 999px 0; overflow: hidden; }
     .bar-seg:hover { background: #3f3f3f; }
     .bar-seg.active { background: #383838; }
     .bar-seg-fill { height: 100%; width: 0%; background: #22c55e; transition: width 0.2s; }
     .bar-seg.active .bar-seg-fill { background: #4ade80; }
+    .bar-sajda-mark { position: absolute; top: -2px; bottom: -2px; width: 3px; background: #fbbf24; border-radius: 2px; box-shadow: 0 0 6px rgba(251, 191, 36, 0.9); pointer-events: none; transform: translateX(-50%); z-index: 2; }
+    .bar-sajda-pin { position: absolute; top: -18px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 3px; color: #fbbf24; font-size: 0.72rem; font-weight: 700; line-height: 1; white-space: nowrap; cursor: pointer; z-index: 3; }
+    .bar-sajda-pin-glyph { font-family: 'Amiri Quran', 'Scheherazade New', serif; font-size: 0.98rem; line-height: 1; }
     .meta { display: flex; justify-content: space-between; font-size: 0.9rem; color: #bbb; font-variant-numeric: tabular-nums; }
     .player-bar { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 8px 12px; background: #141414; border: 1px solid #2e2e2e; border-radius: 999px; }
     .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border-radius: 50%; flex-shrink: 0; }
     .play-pause-btn { background: #16261c; border-color: #22c55e; color: #a7f3d0; }
     .play-pause-btn:hover { background: #1d3626; }
     .time-label { font-size: 0.8rem; color: #bbb; font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
-    .seek-bar { -webkit-appearance: none; appearance: none; flex: 1; min-width: 60px; height: 6px; border-radius: 999px; background: linear-gradient(to right, #22c55e var(--pct, 0%), #2d2d2d var(--pct, 0%)); outline: none; cursor: pointer; }
+    .seek-wrap { position: relative; flex: 1; min-width: 60px; display: flex; align-items: center; }
+    .seek-bar { -webkit-appearance: none; appearance: none; width: 100%; min-width: 0; height: 6px; border-radius: 999px; background: linear-gradient(to right, #22c55e var(--pct, 0%), #2d2d2d var(--pct, 0%)); outline: none; cursor: pointer; }
     .seek-bar::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #22c55e; border: 2px solid #141414; cursor: pointer; }
     .seek-bar::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #22c55e; border: 2px solid #141414; cursor: pointer; }
+    .seek-sajda-mark { position: absolute; top: 50%; width: 3px; height: 12px; background: #fbbf24; border-radius: 2px; transform: translate(-50%, -50%); pointer-events: none; box-shadow: 0 0 6px rgba(251, 191, 36, 0.7); }
     .controls-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
     .speed-row { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; }
     .speed-label { font-size: 0.85rem; color: #bbb; margin-right: 2px; }
@@ -64,7 +72,9 @@
     ul { list-style: none; padding: 0; margin: 12px 0 0; }
     li { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; margin-bottom: 6px; background: #161616; }
     li.active { border-color: #22c55e; background: #16261c; }
-    .special-mark { color: #fbbf24; margin-left: 6px; font-size: 0.85em; }
+    .track-label { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; min-width: 0; }
+    .sajda-mark { display: inline-flex; align-items: center; gap: 4px; color: #fbbf24; background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.45); border-radius: 5px; padding: 1px 6px; margin-left: 4px; font-size: 0.72rem; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .sajda-mark-glyph { font-family: 'Amiri Quran', 'Scheherazade New', serif; font-size: 0.95rem; line-height: 1; }
     li.done .status { color: #22c55e; font-weight: 600; }
     .status { font-size: 0.85rem; color: #999; }
 
@@ -114,6 +124,12 @@
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
     #confirmResetBtn { background: #ef4444; border-color: #ef4444; color: #fff; font-weight: 600; }
     #confirmResetBtn:hover { background: #dc2626; }
+    .sajda-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 120; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+    .sajda-card { background: #1c1c1c; border: 1px solid rgba(251, 191, 36, 0.5); border-radius: 16px; padding: 28px 24px; width: 100%; max-width: 340px; text-align: center; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6); }
+    .sajda-glyph { font-family: 'Amiri Quran', 'Scheherazade New', serif; font-size: 2.6rem; line-height: 1.2; color: #fbbf24; margin-bottom: 8px; }
+    .sajda-title { font-size: 1.35rem; font-weight: 700; color: #fff; margin-bottom: 6px; }
+    .sajda-desc { font-size: 0.92rem; color: #d1d5db; line-height: 1.45; margin-bottom: 18px; font-variant-numeric: tabular-nums; }
+    .sajda-resume-hint { display: inline-flex; align-items: center; justify-content: center; padding: 9px 18px; border-radius: 999px; background: #16261c; border: 1px solid #22c55e; color: #a7f3d0; font-size: 0.9rem; font-weight: 600; }
   </style>
 </head>
 <body>
@@ -121,7 +137,9 @@
     <audio id="player" preload="auto"></audio>
 
     <div id="dasView" role="tabpanel" aria-labelledby="modeDasBtn">
-      <div class="bar-wrap" id="overallBarWrap"></div>
+      <div class="bar-tracker">
+        <div class="bar-wrap" id="overallBarWrap"></div>
+      </div>
       <div class="meta">
         <span id="overallText">0 / 10 completed (0%)</span>
         <span id="overallTime">0:00 / 0:00</span>
@@ -132,7 +150,10 @@
           <svg id="pauseIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
         </button>
         <span id="currentTime" class="time-label">0:00</span>
-        <input id="seekBar" class="seek-bar" type="range" min="0" max="100" value="0" step="0.1" aria-label="Seek audio" />
+        <div class="seek-wrap">
+          <input id="seekBar" class="seek-bar" type="range" min="0" max="100" value="0" step="0.1" aria-label="Seek audio" />
+          <span id="seekSajdaMark" class="seek-sajda-mark" hidden aria-hidden="true"></span>
+        </div>
         <span id="totalTime" class="time-label">0:00</span>
       </div>
       <div class="controls-row">
@@ -221,14 +242,23 @@
     </div>
   </div>
 
+  <div class="sajda-backdrop" id="sajdaOverlay" role="button" tabindex="0" aria-live="assertive" aria-label="Sajda time — tap anywhere to resume recitation" hidden>
+    <div class="sajda-card">
+      <div class="sajda-glyph" aria-hidden="true">۩</div>
+      <div class="sajda-title">Sajda Time</div>
+      <div class="sajda-desc" id="sajdaDesc">Paused after Surah Fussilat (41:38)</div>
+      <div class="sajda-resume-hint">Tap anywhere to resume</div>
+    </div>
+  </div>
+
   <script>
     const AUDIO_BASE = "https://download.quranicaudio.com/quran/sa3d_al-ghaamidi/complete/";
     const tracks = [
       { surah: 6, file: `${AUDIO_BASE}006.mp3`, label: "1. Al-An'am (Surah 6)", duration: 3335 },
       { surah: 18, file: `${AUDIO_BASE}018.mp3`, label: "2. Al-Kahf (Surah 18)", duration: 1757 },
-      { surah: 36, file: `${AUDIO_BASE}036.mp3`, label: "3. Ya-Sin (Surah 36)", duration: 789, special: true },
+      { surah: 36, file: `${AUDIO_BASE}036.mp3`, label: "3. Ya-Sin (Surah 36)", duration: 789 },
       { surah: 37, file: `${AUDIO_BASE}037.mp3`, label: "4. As-Saffat (Surah 37)", duration: 1069 },
-      { surah: 41, file: `${AUDIO_BASE}041.mp3`, label: "5. Fussilat (Surah 41)", duration: 922 },
+      { surah: 41, file: `${AUDIO_BASE}041.mp3`, label: "5. Fussilat (Surah 41)", duration: 922, sajdas: [{ ayah: 38, key: "41:38", timeSec: 608.93 }] },
       { surah: 42, file: `${AUDIO_BASE}042.mp3`, label: "6. Ash-Shura (Surah 42)", duration: 927 },
       { surah: 44, file: `${AUDIO_BASE}044.mp3`, label: "7. Ad-Dukhan (Surah 44)", duration: 413 },
       { surah: 48, file: `${AUDIO_BASE}048.mp3`, label: "8. Al-Fath (Surah 48)", duration: 622 },
@@ -329,9 +359,14 @@
     const verseBadge = document.getElementById("verseBadge");
     const verseViewport = document.getElementById("verseViewport");
     const verseText = document.getElementById("verseText");
+    const seekSajdaMark = document.getElementById("seekSajdaMark");
+    const sajdaOverlay = document.getElementById("sajdaOverlay");
+    const sajdaDesc = document.getElementById("sajdaDesc");
 
     const surahCache = new Map();
     const surahFetchInFlight = new Set();
+    const triggeredSajdas = new Set();
+    let lastAudioTimeSec = 0;
 
     let pendingSeek = null;
     let lastSavedSec = -1;
@@ -488,10 +523,119 @@
         const fill = document.createElement("div");
         fill.className = "bar-seg-fill";
         seg.appendChild(fill);
+        if (Array.isArray(t.sajdas) && t.sajdas.length && t.duration > 0) {
+          t.sajdas.forEach(s => {
+            const pct = Math.max(0, Math.min(100, (s.timeSec / t.duration) * 100));
+            const mark = document.createElement("span");
+            mark.className = "bar-sajda-mark";
+            mark.style.left = `${pct}%`;
+            mark.title = `Sajda at ${fmt(s.timeSec)} (${s.key})`;
+            seg.appendChild(mark);
+            const pin = document.createElement("span");
+            pin.className = "bar-sajda-pin";
+            pin.style.left = `${pct}%`;
+            pin.title = `Sajda: ${t.label} (${s.key} at ${fmt(s.timeSec)})`;
+            pin.setAttribute("aria-label", `Sajda in ${t.label} at verse ${s.ayah}`);
+            pin.innerHTML = `<span class="bar-sajda-pin-glyph" aria-hidden="true">۩</span><span>Sajda</span>`;
+            pin.onclick = (e) => {
+              e.stopPropagation();
+              handleTrackClick(i);
+            };
+            seg.appendChild(pin);
+          });
+        }
         overallBarWrap.appendChild(seg);
         segEls.push(seg);
         segFillEls.push(fill);
       });
+    }
+
+    function updateSeekSajdaMark() {
+      const track = activeMode === "das" ? tracks[state.idx] : null;
+      const dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (track?.duration || 0);
+      if (track && Array.isArray(track.sajdas) && track.sajdas.length && dur > 0) {
+        const s = track.sajdas[0];
+        const tSec = getSajdaTimeSec(track, s);
+        const pct = Math.max(0, Math.min(100, (tSec / dur) * 100));
+        seekSajdaMark.style.left = `${pct}%`;
+        seekSajdaMark.title = `Sajda at ${fmt(tSec)} (${s.key})`;
+        seekSajdaMark.hidden = false;
+      } else {
+        seekSajdaMark.hidden = true;
+      }
+    }
+
+    function getSajdaTimeSec(track, sajda) {
+      const entries = surahCache.get(track.surah);
+      if (entries) {
+        const match = entries.find(e => e.ayah === sajda.ayah);
+        if (match && isFinite(match.endMs) && match.endMs > 0) {
+          return match.endMs / 1000;
+        }
+      }
+      return sajda.timeSec;
+    }
+
+    function showSajdaPrompt(track, sajda) {
+      const cleanName = track.label.replace(/^\d+\.\s*/, "").replace(/\s*\(Surah\s+\d+\)$/, "");
+      sajdaDesc.textContent = `Paused after Surah ${cleanName} (${sajda.key})`;
+      sajdaOverlay.hidden = false;
+      try { sajdaOverlay.focus(); } catch {}
+    }
+
+    function hideSajdaPrompt() {
+      sajdaOverlay.hidden = true;
+    }
+
+    function resumeFromSajda() {
+      if (sajdaOverlay.hidden) return;
+      hideSajdaPrompt();
+      if (activeMode === "das") {
+        shouldAutoplay = true;
+        updatePlayUi();
+        renderList();
+        attemptPlay();
+      }
+    }
+
+    sajdaOverlay.onclick = resumeFromSajda;
+    sajdaOverlay.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        resumeFromSajda();
+      } else if (e.key === "Escape") {
+        hideSajdaPrompt();
+      }
+    });
+
+    function checkSajdaPause() {
+      if (activeMode !== "das" || isSeeking || audio.paused || audio.ended) return false;
+      const track = tracks[state.idx];
+      if (!track || !Array.isArray(track.sajdas) || !track.sajdas.length) {
+        if (isFinite(audio.currentTime)) lastAudioTimeSec = audio.currentTime;
+        return false;
+      }
+      const curSec = isFinite(audio.currentTime) ? audio.currentTime : 0;
+      const prevSec = lastAudioTimeSec;
+      lastAudioTimeSec = curSec;
+      for (const s of track.sajdas) {
+        const targetSec = getSajdaTimeSec(track, s);
+        if (curSec < targetSec - 2) {
+          triggeredSajdas.delete(s.key);
+        } else if (!triggeredSajdas.has(s.key) && prevSec < targetSec && curSec >= targetSec) {
+          triggeredSajdas.add(s.key);
+          shouldAutoplay = false;
+          isLoadingTrack = false;
+          audio.pause();
+          state.positions[state.idx] = curSec;
+          save();
+          updatePlayUi();
+          renderList();
+          showSajdaPrompt(track, s);
+          return true;
+        }
+      }
+      return false;
     }
 
     function updateOverallBar() {
@@ -532,12 +676,15 @@
         const statusText = i === state.idx
           ? (isPlaying ? "Playing" : (isDone ? "Done" : ((activeMode === "das" && audio.currentTime > 0) || state.positions[i] > 0 ? "Paused" : "Ready")))
           : (isDone ? "Done" : "Pending");
-        const mark = t.special ? `<span class="special-mark" aria-hidden="true">✦</span>` : "";
-        li.innerHTML = `<span class="track-label">${t.label}${mark}</span><span class="status">${statusText}</span>`;
+        const sajdaMark = Array.isArray(t.sajdas) && t.sajdas.length
+          ? `<span class="sajda-mark" title="Includes Sajda (${t.sajdas[0].key})" aria-label="Includes Sajda at verse ${t.sajdas[0].ayah}"><span class="sajda-mark-glyph" aria-hidden="true">۩</span>Sajda ${t.sajdas[0].key}</span>`
+          : "";
+        li.innerHTML = `<span class="track-label">${t.label}${sajdaMark}</span><span class="status">${statusText}</span>`;
         li.onclick = () => handleTrackClick(i);
         listEl.appendChild(li);
       });
       updateOverallBar();
+      updateSeekSajdaMark();
     }
 
     function renderChotiList() {
@@ -927,6 +1074,7 @@
               syncChotiScript();
             }
           } else if (activeMode === "das") {
+            if (checkSajdaPause()) return;
             syncVerse();
           }
         }
@@ -1004,11 +1152,19 @@
         state.positions[state.idx] = audio.currentTime;
       }
       stopVerseLoop();
+      hideSajdaPrompt();
+      triggeredSajdas.clear();
       shouldAutoplay = Boolean(autoplay);
       state.idx = i;
       lastSavedSec = -1;
       save();
       const savedPos = Number(state.positions[i]) || 0;
+      lastAudioTimeSec = savedPos;
+      if (Array.isArray(tracks[i].sajdas)) {
+        tracks[i].sajdas.forEach(s => {
+          if (savedPos >= getSajdaTimeSec(tracks[i], s)) triggeredSajdas.add(s.key);
+        });
+      }
       pendingSeek = savedPos > 0 ? savedPos : null;
       const dur = tracks[i].duration || 0;
       isLoadingTrack = Boolean(autoplay);
@@ -1069,6 +1225,7 @@
     function switchMode(mode) {
       if (mode === activeMode) return;
       stopVerseLoop();
+      hideSajdaPrompt();
       if (activeMode === "das" && audio.src && !audio.ended && isFinite(audio.currentTime)) {
         state.positions[state.idx] = audio.currentTime;
         save();
@@ -1160,6 +1317,15 @@
           }
           updateTrackTimeUi(target, dur);
           if (activeMode === "das") {
+            lastAudioTimeSec = target;
+            const tr = tracks[state.idx];
+            if (tr && Array.isArray(tr.sajdas)) {
+              tr.sajdas.forEach(s => {
+                if (target < getSajdaTimeSec(tr, s) - 1) triggeredSajdas.delete(s.key);
+                else triggeredSajdas.add(s.key);
+              });
+            }
+            hideSajdaPrompt();
             state.positions[state.idx] = target;
             save();
             updateOverallBar();
@@ -1198,6 +1364,7 @@
       updateTrackTimeUi(audio.currentTime, audio.duration);
       if (activeMode === "das") {
         updateOverallBar();
+        updateSeekSajdaMark();
         syncVerse(audio.currentTime * 1000);
       } else {
         syncChotiScript(audio.currentTime * 1000, true);
@@ -1216,6 +1383,7 @@
     });
 
     audio.addEventListener("play", () => {
+      hideSajdaPrompt();
       audio.playbackRate = state.speed;
       updatePlayUi();
       if (activeMode === "das") renderList();
@@ -1285,6 +1453,7 @@
         }
       }
       if (activeMode === "das") {
+        if (checkSajdaPause()) return;
         if (dur > 0 && dur - audio.currentTime <= 20) {
           prefetchNextSurahData();
         }
