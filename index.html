@@ -73,6 +73,7 @@
     li { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; margin-bottom: 6px; background: #161616; }
     li.active { border-color: #22c55e; background: #16261c; }
     .track-label { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; min-width: 0; }
+    .track-label.bold { font-weight: 700; color: #fff; }
     .sajda-mark { display: inline-flex; align-items: center; gap: 4px; color: #fbbf24; background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.45); border-radius: 5px; padding: 1px 6px; margin-left: 4px; font-size: 0.72rem; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .sajda-mark-glyph { font-family: 'Amiri Quran', 'Scheherazade New', serif; font-size: 0.95rem; line-height: 1; }
     li.done .status { color: #22c55e; font-weight: 600; }
@@ -256,7 +257,7 @@
     const tracks = [
       { surah: 6, file: `${AUDIO_BASE}006.mp3`, label: "1. Al-An'am (Surah 6)", duration: 3335 },
       { surah: 18, file: `${AUDIO_BASE}018.mp3`, label: "2. Al-Kahf (Surah 18)", duration: 1757 },
-      { surah: 36, file: `${AUDIO_BASE}036.mp3`, label: "3. Ya-Sin (Surah 36)", duration: 789 },
+      { surah: 36, file: `${AUDIO_BASE}036.mp3`, label: "3. Ya-Sin (Surah 36)", duration: 789, bold: true },
       { surah: 37, file: `${AUDIO_BASE}037.mp3`, label: "4. As-Saffat (Surah 37)", duration: 1069 },
       { surah: 41, file: `${AUDIO_BASE}041.mp3`, label: "5. Fussilat (Surah 41)", duration: 922, sajdas: [{ ayah: 38, key: "41:38", timeSec: 608.93 }] },
       { surah: 42, file: `${AUDIO_BASE}042.mp3`, label: "6. Ash-Shura (Surah 42)", duration: 927 },
@@ -679,7 +680,8 @@
         const sajdaMark = Array.isArray(t.sajdas) && t.sajdas.length
           ? `<span class="sajda-mark" title="Includes Sajda (${t.sajdas[0].key})" aria-label="Includes Sajda at verse ${t.sajdas[0].ayah}"><span class="sajda-mark-glyph" aria-hidden="true">۩</span>Sajda ${t.sajdas[0].key}</span>`
           : "";
-        li.innerHTML = `<span class="track-label">${t.label}${sajdaMark}</span><span class="status">${statusText}</span>`;
+        const labelClass = t.bold ? "track-label bold" : "track-label";
+        li.innerHTML = `<span class="${labelClass}">${t.label}${sajdaMark}</span><span class="status">${statusText}</span>`;
         li.onclick = () => handleTrackClick(i);
         listEl.appendChild(li);
       });
