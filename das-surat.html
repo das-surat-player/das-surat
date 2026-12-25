@@ -107,6 +107,33 @@
     .repeat-btn.active { border-color: #22c55e; background: #16261c; color: #a7f3d0; font-weight: 600; position: relative; z-index: 1; }
     .repeat-hint { font-size: 0.78rem; color: #a7f3d0; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
+    .repeat-count-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .repeat-stepper { display: inline-flex; align-items: center; }
+    .stepper-btn { min-width: 34px; min-height: 34px; padding: 4px 10px; border-radius: 0; color: #eee; font-size: 0.95rem; font-weight: 600; line-height: 1; }
+    .stepper-btn:first-child { border-radius: 8px 0 0 8px; }
+    .stepper-btn:last-child { border-radius: 0 8px 8px 0; }
+    .stepper-btn:disabled { opacity: 0.38; cursor: default; background: #262626; }
+    .stepper-val { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; min-height: 34px; padding: 4px 8px; background: #141414; border-top: 1px solid #3f3f3f; border-bottom: 1px solid #3f3f3f; color: #f3f4f6; font-size: 0.88rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .repeat-presets { display: inline-flex; align-items: center; }
+    .repeat-count-btn { min-height: 34px; padding: 4px 10px; border-radius: 0; color: #ccc; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+    .repeat-count-btn:first-child { border-radius: 8px 0 0 8px; }
+    .repeat-count-btn:last-child { border-radius: 0 8px 8px 0; }
+    .repeat-count-btn + .repeat-count-btn { border-left: none; }
+    .repeat-count-btn.active { border-color: #22c55e; background: #16261c; color: #a7f3d0; font-weight: 600; position: relative; z-index: 1; }
+
+    .sleep-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .sleep-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .sleep-label { font-size: 0.85rem; color: #bbb; }
+    .sleep-group { display: inline-flex; align-items: center; }
+    .sleep-btn { min-height: 34px; padding: 4px 8px; border-radius: 0; color: #ccc; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+    .sleep-btn:first-child { border-radius: 8px 0 0 8px; }
+    .sleep-btn:last-child { border-radius: 0 8px 8px 0; }
+    .sleep-btn + .sleep-btn { border-left: none; }
+    .sleep-btn.active { border-color: #22c55e; background: #16261c; color: #a7f3d0; font-weight: 600; position: relative; z-index: 1; }
+    .sleep-status { font-size: 0.78rem; color: #a7f3d0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .sleep-status.pending { color: #fbbf24; }
+    .sleep-status.muted { color: #9ca3af; }
+
     .choti-script { --choti-font-size: 1.4rem; margin-top: 14px; padding-top: 14px; border-top: 1px solid #2a2a2a; display: flex; flex-direction: column; gap: 8px; direction: rtl; }
     .choti-ayah { padding: 10px 14px; border-radius: 10px; border: 1px solid transparent; background: #151515; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; text-align: right; font-family: 'Amiri Quran', 'Scheherazade New', 'Traditional Arabic', serif; font-size: var(--choti-font-size, 1.4rem); line-height: 2.25; color: #e5e7eb; transition: background 0.16s, border-color 0.16s, color 0.16s; }
     .choti-ayah:hover { background: #1c1c1c; border-color: #303030; }
@@ -218,6 +245,34 @@
           </div>
           <span id="chotiRepeatHint" class="repeat-hint" hidden></span>
         </div>
+        <div id="chotiRepeatCountRow" class="repeat-count-row" hidden>
+          <div class="repeat-stepper" role="group" aria-label="Surah repeat count">
+            <button id="chotiRepeatDecBtn" class="stepper-btn" type="button" aria-label="Decrease repeat count">−</button>
+            <span id="chotiRepeatVal" class="stepper-val" aria-live="polite">∞</span>
+            <button id="chotiRepeatIncBtn" class="stepper-btn" type="button" aria-label="Increase repeat count">+</button>
+          </div>
+          <div class="repeat-presets" role="group" aria-label="Quick repeat count">
+            <button class="repeat-count-btn" type="button" data-repeat-count="3">3</button>
+            <button class="repeat-count-btn" type="button" data-repeat-count="5">5</button>
+            <button class="repeat-count-btn" type="button" data-repeat-count="7">7</button>
+            <button class="repeat-count-btn" type="button" data-repeat-count="10">10</button>
+            <button class="repeat-count-btn" type="button" data-repeat-count="forever" aria-label="Repeat forever">∞</button>
+          </div>
+        </div>
+        <div class="sleep-row">
+          <div class="sleep-controls">
+            <span class="sleep-label">Sleep:</span>
+            <div class="sleep-group" role="group" aria-label="Sleep timer">
+              <button class="sleep-btn" type="button" data-sleep-min="0">Off</button>
+              <button class="sleep-btn" type="button" data-sleep-min="10">10m</button>
+              <button class="sleep-btn" type="button" data-sleep-min="15">15m</button>
+              <button class="sleep-btn" type="button" data-sleep-min="30">30m</button>
+              <button class="sleep-btn" type="button" data-sleep-min="45">45m</button>
+              <button class="sleep-btn" type="button" data-sleep-min="60">60m</button>
+            </div>
+          </div>
+          <span id="chotiSleepStatus" class="sleep-status" aria-live="polite" hidden></span>
+        </div>
         <div id="chotiScript" class="choti-script" lang="ar" aria-live="polite">
           <div class="choti-script-status">Loading verses…</div>
         </div>
@@ -295,6 +350,9 @@
     const SPEEDS = [1, 1.5, 2];
     const FONT_SIZES = [1.1, 1.25, 1.45, 1.7, 2.0, 2.35];
     const REPEAT_MODES = ["off", "surah", "ayah"];
+    const REPEAT_MIN = 1;
+    const REPEAT_MAX = 99;
+    const SLEEP_PRESETS = [0, 10, 15, 30, 45, 60];
     const BASMALAH_TEXT = "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ";
 
     const rawState = JSON.parse(localStorage.getItem(KEY) || "{}");
@@ -308,6 +366,11 @@
 
     const rawChotiPrefs = JSON.parse(localStorage.getItem(CHOTI_PREFS_KEY) || "{}");
     let chotiRepeatMode = REPEAT_MODES.includes(rawChotiPrefs.repeatMode) ? rawChotiPrefs.repeatMode : "off";
+    let chotiRepeatCount = rawChotiPrefs.repeatCount === "forever"
+      ? "forever"
+      : (Number.isInteger(rawChotiPrefs.repeatCount) && rawChotiPrefs.repeatCount >= REPEAT_MIN && rawChotiPrefs.repeatCount <= REPEAT_MAX
+          ? rawChotiPrefs.repeatCount
+          : "forever");
 
     let activeMode = "das";
     let chotiIdx = 0;
@@ -315,6 +378,12 @@
     let chotiActiveSurah = null;
     let chotiActiveAyahIdx = -1;
     let chotiLoopAyahIdx = -1;
+    let chotiSurahPass = 1;
+    let chotiSleepMinutes = 0;
+    let chotiSleepDeadlineMs = null;
+    let chotiSleepExpired = false;
+    let chotiSleepStoppedNotice = false;
+    let chotiSleepIntervalId = null;
     let chotiAyahEls = [];
     let chotiFetchSeq = 0;
 
@@ -352,6 +421,13 @@
     const chotiFontIncBtn = document.getElementById("chotiFontIncBtn");
     const chotiRepeatHint = document.getElementById("chotiRepeatHint");
     const chotiRepeatBtns = Array.from(document.querySelectorAll(".repeat-btn"));
+    const chotiRepeatCountRow = document.getElementById("chotiRepeatCountRow");
+    const chotiRepeatDecBtn = document.getElementById("chotiRepeatDecBtn");
+    const chotiRepeatVal = document.getElementById("chotiRepeatVal");
+    const chotiRepeatIncBtn = document.getElementById("chotiRepeatIncBtn");
+    const chotiRepeatCountBtns = Array.from(document.querySelectorAll(".repeat-count-btn"));
+    const chotiSleepBtns = Array.from(document.querySelectorAll(".sleep-btn"));
+    const chotiSleepStatus = document.getElementById("chotiSleepStatus");
     const chotiScriptEl = document.getElementById("chotiScript");
 
     const verseStrip = document.getElementById("verseStrip");
@@ -394,7 +470,12 @@
     const toArabicDigits = n => String(n).replace(/\d/g, d => ARABIC_DIGITS[Number(d)]);
 
     function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
-    function saveChotiPrefs() { localStorage.setItem(CHOTI_PREFS_KEY, JSON.stringify({ repeatMode: chotiRepeatMode })); }
+    function saveChotiPrefs() {
+      localStorage.setItem(CHOTI_PREFS_KEY, JSON.stringify({
+        repeatMode: chotiRepeatMode,
+        repeatCount: chotiRepeatCount
+      }));
+    }
 
     function getActiveTrack() {
       return activeMode === "choti" ? chotiTracks[chotiIdx] : tracks[state.idx];
@@ -887,7 +968,7 @@
       }
     }
 
-    /* Choti Surat full script & repeat controls */
+    /* Choti Surat full script, repeat count & sleep timer controls */
     function updateRepeatUi() {
       chotiRepeatBtns.forEach(btn => {
         btn.classList.toggle("active", btn.dataset.repeat === chotiRepeatMode);
@@ -896,7 +977,24 @@
       chotiAyahEls.forEach((el, i) => {
         el.classList.toggle("loop-locked", chotiRepeatMode === "ayah" && i === chotiLoopAyahIdx);
       });
-      if (chotiRepeatMode === "ayah" && chotiSubView === "player") {
+
+      const showCount = chotiRepeatMode === "surah" && chotiSubView === "player";
+      chotiRepeatCountRow.hidden = !showCount;
+      chotiRepeatVal.textContent = chotiRepeatCount === "forever" ? "∞" : String(chotiRepeatCount);
+      chotiRepeatDecBtn.disabled = chotiRepeatCount !== "forever" && chotiRepeatCount <= REPEAT_MIN;
+      chotiRepeatIncBtn.disabled = chotiRepeatCount !== "forever" && chotiRepeatCount >= REPEAT_MAX;
+      chotiRepeatCountBtns.forEach(btn => {
+        const isActive = btn.dataset.repeatCount === String(chotiRepeatCount);
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-pressed", String(isActive));
+      });
+
+      if (chotiRepeatMode === "surah" && chotiSubView === "player") {
+        chotiRepeatHint.textContent = chotiRepeatCount === "forever"
+          ? "Repeating forever"
+          : `Pass ${chotiSurahPass} of ${chotiRepeatCount}`;
+        chotiRepeatHint.hidden = false;
+      } else if (chotiRepeatMode === "ayah" && chotiSubView === "player") {
         const entries = surahCache.get(chotiTracks[chotiIdx]?.surah);
         const entry = entries && chotiLoopAyahIdx >= 0 ? entries[chotiLoopAyahIdx] : null;
         chotiRepeatHint.textContent = entry ? `Looping ${entry.key}` : "Tap a verse to loop";
@@ -906,10 +1004,28 @@
       }
     }
 
+    function setChotiRepeatCount(value) {
+      if (value === "forever") {
+        chotiRepeatCount = "forever";
+      } else {
+        const num = Math.round(Number(value));
+        if (!Number.isFinite(num)) return;
+        chotiRepeatCount = Math.max(REPEAT_MIN, Math.min(REPEAT_MAX, num));
+        if (chotiSurahPass > chotiRepeatCount) chotiSurahPass = chotiRepeatCount;
+      }
+      chotiSleepStoppedNotice = false;
+      saveChotiPrefs();
+      updateRepeatUi();
+      updateSleepUi();
+    }
+
     function setChotiRepeatMode(mode) {
       if (!REPEAT_MODES.includes(mode)) return;
       chotiRepeatMode = mode;
-      if (mode === "ayah") {
+      if (mode === "surah") {
+        chotiSurahPass = 1;
+        chotiLoopAyahIdx = -1;
+      } else if (mode === "ayah") {
         const entries = surahCache.get(chotiTracks[chotiIdx]?.surah);
         if (entries && entries.length) {
           chotiLoopAyahIdx = chotiActiveAyahIdx >= 0 ? chotiActiveAyahIdx : 0;
@@ -918,13 +1034,115 @@
         }
       } else {
         chotiLoopAyahIdx = -1;
+        chotiSurahPass = 1;
       }
+      chotiSleepStoppedNotice = false;
       saveChotiPrefs();
       updateRepeatUi();
+      updateSleepUi();
     }
 
     chotiRepeatBtns.forEach(btn => {
       btn.onclick = () => setChotiRepeatMode(btn.dataset.repeat);
+    });
+
+    chotiRepeatDecBtn.onclick = () => {
+      if (chotiRepeatCount === "forever") {
+        setChotiRepeatCount(10);
+      } else {
+        setChotiRepeatCount(chotiRepeatCount - 1);
+      }
+    };
+
+    chotiRepeatIncBtn.onclick = () => {
+      if (chotiRepeatCount === "forever") {
+        setChotiRepeatCount(3);
+      } else {
+        setChotiRepeatCount(chotiRepeatCount + 1);
+      }
+    };
+
+    chotiRepeatCountBtns.forEach(btn => {
+      btn.onclick = () => {
+        const raw = btn.dataset.repeatCount;
+        setChotiRepeatCount(raw === "forever" ? "forever" : Number(raw));
+      };
+    });
+
+    function stopSleepInterval() {
+      if (chotiSleepIntervalId !== null) {
+        clearInterval(chotiSleepIntervalId);
+        chotiSleepIntervalId = null;
+      }
+    }
+
+    function updateSleepUi() {
+      chotiSleepBtns.forEach(btn => {
+        const mins = Number(btn.dataset.sleepMin);
+        const isActive = mins === chotiSleepMinutes;
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-pressed", String(isActive));
+      });
+      chotiSleepStatus.classList.remove("pending", "muted");
+      if (chotiSleepExpired && chotiSleepMinutes > 0) {
+        chotiSleepStatus.textContent = "Stopping after this surah";
+        chotiSleepStatus.classList.add("pending");
+        chotiSleepStatus.hidden = false;
+      } else if (chotiSleepDeadlineMs !== null && chotiSleepMinutes > 0) {
+        const remSec = Math.max(0, Math.ceil((chotiSleepDeadlineMs - Date.now()) / 1000));
+        chotiSleepStatus.textContent = `${fmt(remSec)} left`;
+        chotiSleepStatus.hidden = false;
+      } else if (chotiSleepStoppedNotice && chotiSubView === "player") {
+        chotiSleepStatus.textContent = "Paused by sleep timer";
+        chotiSleepStatus.classList.add("muted");
+        chotiSleepStatus.hidden = false;
+      } else {
+        chotiSleepStatus.hidden = true;
+      }
+    }
+
+    function clearChotiSleepTimer(showStoppedNotice = false) {
+      stopSleepInterval();
+      chotiSleepMinutes = 0;
+      chotiSleepDeadlineMs = null;
+      chotiSleepExpired = false;
+      chotiSleepStoppedNotice = Boolean(showStoppedNotice);
+      updateSleepUi();
+    }
+
+    function checkChotiSleepTimer() {
+      if (chotiSleepDeadlineMs === null || chotiSleepMinutes <= 0) return false;
+      if (Date.now() >= chotiSleepDeadlineMs) {
+        stopSleepInterval();
+        chotiSleepExpired = true;
+        if (activeMode === "choti" && chotiSubView === "player" && audio.paused && !shouldAutoplay) {
+          clearChotiSleepTimer(true);
+          return true;
+        }
+        updateSleepUi();
+        return true;
+      }
+      updateSleepUi();
+      return false;
+    }
+
+    function setChotiSleepTimer(minutes) {
+      if (!SLEEP_PRESETS.includes(minutes)) return;
+      if (minutes === 0 || minutes === chotiSleepMinutes) {
+        clearChotiSleepTimer(false);
+        return;
+      }
+      stopSleepInterval();
+      chotiSleepMinutes = minutes;
+      chotiSleepDeadlineMs = Date.now() + minutes * 60000;
+      chotiSleepExpired = false;
+      chotiSleepStoppedNotice = false;
+      chotiSleepIntervalId = setInterval(checkChotiSleepTimer, 1000);
+      updateSleepUi();
+    }
+
+    chotiSleepBtns.forEach(btn => {
+      btn.onclick = () => setChotiSleepTimer(Number(btn.dataset.sleepMin));
     });
 
     function jumpToChotiAyah(idx) {
@@ -949,6 +1167,10 @@
       updateTrackTimeUi(targetSec, dur);
       if (dur > 0) setSeekUi((targetSec / dur) * 100);
       syncChotiScript(entry.startMs, true);
+      if (chotiSleepStoppedNotice) {
+        chotiSleepStoppedNotice = false;
+        updateSleepUi();
+      }
       updateRepeatUi();
       shouldAutoplay = true;
       updatePlayUi();
@@ -1061,8 +1283,11 @@
       const tick = () => {
         if (!isSeeking) {
           if (activeMode === "choti" && chotiSubView === "player") {
+            if (chotiSleepDeadlineMs !== null && !chotiSleepExpired) {
+              checkChotiSleepTimer();
+            }
             const entries = surahCache.get(chotiTracks[chotiIdx]?.surah);
-            if (chotiRepeatMode === "ayah" && !audio.paused && entries && chotiLoopAyahIdx >= 0 && chotiLoopAyahIdx < entries.length) {
+            if (chotiRepeatMode === "ayah" && !chotiSleepExpired && !audio.paused && entries && chotiLoopAyahIdx >= 0 && chotiLoopAyahIdx < entries.length) {
               const entry = entries[chotiLoopAyahIdx];
               const curMs = audio.currentTime * 1000;
               const loopEndMs = Math.max(entry.startMs + 250, entry.endMs - 60);
@@ -1187,6 +1412,8 @@
       stopVerseLoop();
       chotiIdx = i;
       chotiSubView = "player";
+      chotiSurahPass = 1;
+      chotiSleepStoppedNotice = false;
       chotiLoopAyahIdx = chotiRepeatMode === "ayah" ? 0 : -1;
       chotiActiveAyahIdx = -1;
       pendingSeek = null;
@@ -1206,6 +1433,7 @@
       setSeekUi(0);
       updatePlayUi();
       updateRepeatUi();
+      updateSleepUi();
       updateMediaSession();
       ensureChotiSurahData(track.surah);
       if (autoplay) attemptPlay();
@@ -1214,6 +1442,8 @@
 
     function showChotiList() {
       stopVerseLoop();
+      clearChotiSleepTimer(false);
+      chotiSurahPass = 1;
       shouldAutoplay = false;
       isLoadingTrack = false;
       chotiLoopAyahIdx = -1;
@@ -1222,11 +1452,14 @@
       chotiPlayerView.hidden = true;
       chotiListView.hidden = false;
       updatePlayUi();
+      updateRepeatUi();
     }
 
     function switchMode(mode) {
       if (mode === activeMode) return;
       stopVerseLoop();
+      clearChotiSleepTimer(false);
+      chotiSurahPass = 1;
       hideSajdaPrompt();
       if (activeMode === "das" && audio.src && !audio.ended && isFinite(audio.currentTime)) {
         state.positions[state.idx] = audio.currentTime;
@@ -1256,6 +1489,7 @@
         renderChotiList();
         updatePlayUi();
         updateRepeatUi();
+        updateSleepUi();
       }
     }
 
@@ -1273,6 +1507,10 @@
         return;
       }
       if (audio.paused && !shouldAutoplay) {
+        if (activeMode === "choti" && chotiSleepStoppedNotice) {
+          chotiSleepStoppedNotice = false;
+          updateSleepUi();
+        }
         shouldAutoplay = true;
         updatePlayUi();
         if (activeMode === "das") renderList();
@@ -1466,21 +1704,45 @@
           save();
           updateOverallBar();
         }
+      } else if (activeMode === "choti" && chotiSleepDeadlineMs !== null && !chotiSleepExpired) {
+        checkChotiSleepTimer();
       }
     });
 
     audio.addEventListener("ended", () => {
       stopVerseLoop();
       if (activeMode === "choti") {
-        if (chotiRepeatMode === "surah") {
+        checkChotiSleepTimer();
+        if (chotiSleepExpired) {
+          shouldAutoplay = false;
+          isLoadingTrack = false;
+          chotiSurahPass = 1;
+          clearChotiSleepTimer(true);
           audio.currentTime = 0;
           setSeekUi(0);
           updateTrackTimeUi(0, audio.duration);
           syncChotiScript(0, true);
-          shouldAutoplay = true;
+          updateRepeatUi();
           updatePlayUi();
-          attemptPlay();
+          updateMediaSession();
           return;
+        }
+        if (chotiRepeatMode === "surah") {
+          const canRepeat = chotiRepeatCount === "forever" || chotiSurahPass < chotiRepeatCount;
+          if (canRepeat) {
+            if (chotiRepeatCount !== "forever") chotiSurahPass += 1;
+            updateRepeatUi();
+            audio.currentTime = 0;
+            setSeekUi(0);
+            updateTrackTimeUi(0, audio.duration);
+            syncChotiScript(0, true);
+            shouldAutoplay = true;
+            updatePlayUi();
+            attemptPlay();
+            return;
+          }
+          chotiSurahPass = 1;
+          updateRepeatUi();
         }
         if (chotiRepeatMode === "ayah") {
           const entries = surahCache.get(chotiTracks[chotiIdx]?.surah);
@@ -1595,6 +1857,7 @@
     renderList();
     renderChotiList();
     updateRepeatUi();
+    updateSleepUi();
     loadTrack(state.idx || 0, false, true);
   </script>
 </body>
