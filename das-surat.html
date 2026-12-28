@@ -500,6 +500,7 @@
         playPromise.catch((err) => {
           if (err && err.name === "NotAllowedError") {
             shouldAutoplay = false;
+            isLoadingTrack = false;
             updatePlayUi();
             if (activeMode === "das") renderList();
           }
@@ -990,14 +991,23 @@
       });
 
       if (chotiRepeatMode === "surah" && chotiSubView === "player") {
-        chotiRepeatHint.textContent = chotiRepeatCount === "forever"
-          ? "Repeating forever"
-          : `Pass ${chotiSurahPass} of ${chotiRepeatCount}`;
+        if (chotiSleepMinutes > 0 && !chotiSleepExpired) {
+          chotiRepeatHint.textContent = "Repeating until timer";
+        } else {
+          chotiRepeatHint.textContent = chotiRepeatCount === "forever"
+            ? "Repeating forever"
+            : `Pass ${chotiSurahPass} of ${chotiRepeatCount}`;
+        }
         chotiRepeatHint.hidden = false;
       } else if (chotiRepeatMode === "ayah" && chotiSubView === "player") {
         const entries = surahCache.get(chotiTracks[chotiIdx]?.surah);
         const entry = entries && chotiLoopAyahIdx >= 0 ? entries[chotiLoopAyahIdx] : null;
-        chotiRepeatHint.textContent = entry ? `Looping ${entry.key}` : "Tap a verse to loop";
+        chotiRepeatHint.textContent = chotiSleepExpired
+          ? "Finishing surah"
+          : (entry ? `Looping ${entry.key}` : "Tap a verse to loop");
+        chotiRepeatHint.hidden = false;
+      } else if (chotiSubView === "player" && chotiSleepMinutes > 0 && !chotiSleepExpired) {
+        chotiRepeatHint.textContent = "Repeating until timer";
         chotiRepeatHint.hidden = false;
       } else {
         chotiRepeatHint.hidden = true;
@@ -1076,6 +1086,16 @@
       }
     }
 
+    function syncChotiAudioLoop() {
+      if (activeMode !== "choti" || chotiSubView !== "player" || chotiSleepMinutes <= 0 || chotiSleepDeadlineMs === null || chotiSleepExpired || chotiRepeatMode === "ayah") {
+        audio.loop = false;
+        return;
+      }
+      const durSec = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (chotiTracks[chotiIdx]?.duration || 0);
+      const remMs = chotiSleepDeadlineMs - Date.now();
+      audio.loop = remMs > (durSec * 1000) + 5000;
+    }
+
     function updateSleepUi() {
       chotiSleepBtns.forEach(btn => {
         const mins = Number(btn.dataset.sleepMin);
@@ -1099,6 +1119,8 @@
       } else {
         chotiSleepStatus.hidden = true;
       }
+      syncChotiAudioLoop();
+      updateRepeatUi();
     }
 
     function clearChotiSleepTimer(showStoppedNotice = false) {
@@ -1107,6 +1129,7 @@
       chotiSleepDeadlineMs = null;
       chotiSleepExpired = false;
       chotiSleepStoppedNotice = Boolean(showStoppedNotice);
+      audio.loop = false;
       updateSleepUi();
     }
 
@@ -1115,6 +1138,7 @@
       if (Date.now() >= chotiSleepDeadlineMs) {
         stopSleepInterval();
         chotiSleepExpired = true;
+        audio.loop = false;
         if (activeMode === "choti" && chotiSubView === "player" && audio.paused && !shouldAutoplay) {
           clearChotiSleepTimer(true);
           return true;
@@ -1395,6 +1419,7 @@
       pendingSeek = savedPos > 0 ? savedPos : null;
       const dur = tracks[i].duration || 0;
       isLoadingTrack = Boolean(autoplay);
+      audio.loop = false;
       audio.src = tracks[i].file;
       audio.defaultPlaybackRate = state.speed;
       audio.playbackRate = state.speed;
@@ -1727,6 +1752,18 @@
           updateMediaSession();
           return;
         }
+        if (chotiSleepMinutes > 0 && !chotiSleepExpired) {
+          audio.currentTime = 0;
+          setSeekUi(0);
+          updateTrackTimeUi(0, audio.duration);
+          syncChotiScript(0, true);
+          shouldAutoplay = true;
+          isLoadingTrack = true;
+          syncChotiAudioLoop();
+          updatePlayUi();
+          attemptPlay();
+          return;
+        }
         if (chotiRepeatMode === "surah") {
           const canRepeat = chotiRepeatCount === "forever" || chotiSurahPass < chotiRepeatCount;
           if (canRepeat) {
@@ -1737,6 +1774,7 @@
             updateTrackTimeUi(0, audio.duration);
             syncChotiScript(0, true);
             shouldAutoplay = true;
+            isLoadingTrack = true;
             updatePlayUi();
             attemptPlay();
             return;
@@ -1751,6 +1789,7 @@
             audio.currentTime = Math.max(0, startMs / 1000);
             syncChotiScript(startMs, true);
             shouldAutoplay = true;
+            isLoadingTrack = true;
             updatePlayUi();
             attemptPlay();
             return;
@@ -1848,6 +1887,12 @@
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         playPauseBtn.onclick();
+      }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && activeMode === "choti" && chotiSleepDeadlineMs !== null) {
+        checkChotiSleepTimer();
       }
     });
 
